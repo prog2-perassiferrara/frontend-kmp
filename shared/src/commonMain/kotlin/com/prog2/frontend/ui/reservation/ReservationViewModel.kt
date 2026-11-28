@@ -31,30 +31,16 @@ class ReservationViewModel(
 
     private var job: Job? = null
 
-    /** Inicia una solicitud y devuelve si la pantalla puede abrir su seguimiento. */
-    fun start(selection: ReservationSelection): Boolean {
+    fun start(selection: ReservationSelection, onStarted: () -> Unit = {}): Boolean {
         if (!state.value.canStart) return false
-        val requestId = newRequestId()
-        mutableState.value = ReservationUiState(
-            start = StartStatus.SENDING,
-            selection = selection,
-            requestId = requestId,
-        )
-        submit(selection, requestId)
+        submit(StartReservation(newRequestId(), selection.professionalId, selection.date, selection.startTime), onStarted)
         return true
     }
 
-    /**
-     * Repite la misma solicitud solo después de que la verificación confirmó que
-     * Turnos no la registró. Conserva `requestId` para mantener la idempotencia.
-     */
-    fun retryStart() {
-        val current = mutableState.value
-        if (current.start != StartStatus.NOT_REGISTERED) return
-        val selection = current.selection ?: return
-        val requestId = current.requestId ?: return
-        mutableState.value = current.copy(start = StartStatus.SENDING, message = null)
-        submit(selection, requestId)
+    fun retryStart(onStarted: () -> Unit = {}) {
+        val current = state.value
+        val request = current.startRequest ?: return
+        if (!current.loading) submit(request, onStarted)
     }
 
     /** Actualiza el texto del teléfono mientras no haya un envío o verificación en curso. */
@@ -103,15 +89,20 @@ class ReservationViewModel(
         }
     }
 
-    /** Lee el proceso conocido o verifica el UUID del intento de inicio. */
     fun refresh() {
         val current = state.value
-        if (current.loading || current.start == StartStatus.SENDING) return
-        val id = current.process?.id
-            ?: current.requestId?.takeIf { current.start == StartStatus.UNCERTAIN }
-            ?: return
+        val id = current.process?.id ?: return
+        if (current.loading) return
         mutableState.value = current.copy(loading = true, message = null)
-        job = viewModelScope.launch { readProcess(id, verifyStart = current.process == null) }
+        job = viewModelScope.launch {
+            try {
+                show(reservations.process(id))
+            } catch (failure: ReservationException) {
+                mutableState.value = state.value.copy(loading = false, message = failure.message)
+            } catch (_: SessionException) {
+                // App descarta el estado privado cuando deja de estar vigente la sesión.
+            }
+        }
     }
 
     /**
@@ -123,19 +114,15 @@ class ReservationViewModel(
         if (current.process?.id == process.id && (current.loading || current.phone == PhoneStatus.UNCERTAIN)) return
         job?.cancel()
         job = null
-        mutableState.value = ReservationUiState(process = process)
+        mutableState.value = ReservationUiState(process = process, startRequest = current.startRequest)
     }
 
-    /**
-     * Descarta el estado que ya no requiere seguimiento. Un proceso pendiente o una
-     * solicitud incierta o en curso se conservan para poder retomarlos.
-     */
     fun dismiss() {
-        val current = mutableState.value
-        val discarded = current.process?.isFinal == true ||
-            current.process == null &&
-            (current.start == StartStatus.REJECTED || current.start == StartStatus.NOT_REGISTERED)
-        if (discarded) reset()
+        val current = state.value
+        if (current.process?.isFinal == true) {
+            job?.cancel()
+            mutableState.value = ReservationUiState(startRequest = current.startRequest)
+        }
     }
 
     /** Descarta el estado temporal al cerrar sesión. Cancela la operación en curso. */
@@ -145,70 +132,32 @@ class ReservationViewModel(
         mutableState.value = ReservationUiState()
     }
 
-    private fun submit(selection: ReservationSelection, requestId: String) {
+    private fun submit(request: StartReservation, onStarted: () -> Unit) {
+        mutableState.value = ReservationUiState(startRequest = request, loading = true)
         job?.cancel()
         job = viewModelScope.launch {
             try {
-                show(
-                    reservations.start(
-                        StartReservation(
-                            requestId = requestId,
-                            professionalId = selection.professionalId,
-                            date = selection.date,
-                            startTime = selection.startTime,
-                        ),
-                    ),
-                )
-            } catch (cancelled: CancellationException) {
-                throw cancelled
+                val process = reservations.start(request)
+                mutableState.value = ReservationUiState(process = process)
+                onStarted()
             } catch (failure: ReservationException) {
-                onStartFailure(failure)
-            } catch (_: SessionException) {
-                // App resuelve el cierre o cambio de sesión; no se publica estado ajeno.
-            }
-        }
-    }
-
-    private suspend fun onStartFailure(failure: ReservationException) {
-        val current = state.value
-        val processId = failure.processId
-        mutableState.value = current.copy(
-            start = if (failure.failure == ReservationFailure.UNCERTAIN) StartStatus.UNCERTAIN else StartStatus.REJECTED,
-            message = failure.message,
-            loading = processId != null,
-        )
-        if (processId != null) readProcess(processId, message = failure.message)
-    }
-
-    private suspend fun readProcess(id: String, verifyStart: Boolean = false, message: String? = null) {
-        try {
-            show(reservations.process(id), message)
-        } catch (failure: ReservationException) {
-            val current = state.value
-            mutableState.value = when {
-                current.process != null -> current.copy(loading = false, message = failure.message)
-                id != current.requestId -> current.copy(
-                    start = StartStatus.REJECTED,
-                    loading = false,
-                    message = "No pudimos abrir el pendiente anterior. Revisá tus solicitudes en Cuenta.",
+                mutableState.value = ReservationUiState(
+                    startRequest = request.takeIf { failure.failure == ReservationFailure.UNCERTAIN },
+                    message = if (failure.processId != null && failure.processId != request.requestId)
+                        "${failure.message} Consultá el proceso desde Cuenta." else failure.message,
                 )
-                verifyStart && failure.failure == ReservationFailure.NOT_FOUND ->
-                    current.copy(start = StartStatus.NOT_REGISTERED, loading = false, message = null)
-                else -> current.copy(start = StartStatus.UNCERTAIN, loading = false, message = failure.message)
+            } catch (_: SessionException) {
+                // App descarta el estado privado cuando deja de estar vigente la sesión.
             }
-        } catch (_: SessionException) {
-            // App descarta el estado privado cuando deja de estar vigente la sesión.
         }
     }
 
-    private fun show(process: ReservationProcess, message: String? = null) {
+    private fun show(process: ReservationProcess) {
         val current = state.value
         mutableState.value = current.copy(
             process = process,
-            start = StartStatus.IDLE,
-            selection = current.selection.takeIf { process.id == current.requestId },
             loading = false,
-            message = message,
+            message = null,
             phone = PhoneStatus.IDLE,
             phoneMessage = null,
         )

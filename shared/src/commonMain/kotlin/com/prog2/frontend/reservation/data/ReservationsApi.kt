@@ -12,7 +12,6 @@ data class ReservationSelection(
     val professionalId: Long,
     val date: String,
     val startTime: String,
-    val professionalName: String = "",
 )
 
 /** Cuerpo idempotente del inicio; `requestId` es el UUID local que Turnos usa como `processId`. */

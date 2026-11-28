@@ -14,7 +14,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -37,7 +36,6 @@ import com.prog2.frontend.ui.reservation.MyReservationsScreen
 import com.prog2.frontend.ui.reservation.MyReservationsViewModel
 import com.prog2.frontend.ui.reservation.ProcessScreen
 import com.prog2.frontend.ui.reservation.ReservationViewModel
-import com.prog2.frontend.ui.reservation.StartStatus
 import com.prog2.frontend.ui.search.SearchScreen
 import com.prog2.frontend.ui.search.SearchViewModel
 
@@ -91,14 +89,7 @@ class MainScreen {
                 ) {
                     composable(AppDestination.Search.route) {
                         val search = searchViewModel.state.value
-                        val reservation = reservationViewModel.state.value
                         ScreenLayout {
-                            if (reservation.start == StartStatus.UNCERTAIN) {
-                                TextButton(onClick = {
-                                    reservationViewModel.refresh()
-                                    navController.navigate(PROCESS_ROUTE) { launchSingleTop = true }
-                                }) { Text("Verificar solicitud pendiente") }
-                            }
                             searchScreen.Content(
                                 search,
                                 searchViewModel::changeName,
@@ -150,9 +141,16 @@ class MainScreen {
                             )
                         }
                     }
-                    composable(AVAILABILITY_ROUTE) {
+                    composable(AVAILABILITY_ROUTE) { entry ->
                         val availability = availabilityViewModel.state.value
                         val reservation = reservationViewModel.state.value
+                        val starting = reservation.startRequest != null && reservation.loading
+                        BackHandler(enabled = starting) {}
+                        val openProcess: () -> Unit = {
+                            if (navController.currentBackStackEntry == entry) {
+                                navController.navigate(PROCESS_ROUTE) { launchSingleTop = true }
+                            }
+                        }
                         ScreenLayout {
                             availabilityScreen.Content(
                                 availability,
@@ -164,25 +162,24 @@ class MainScreen {
                                     val professionalId = current.professionalId
                                     val time = current.selectedTime
                                     if (professionalId != null && time != null) {
-                                        val started = reservationViewModel.start(
+                                        reservationViewModel.start(
                                             ReservationSelection(
                                                 professionalId = professionalId,
                                                 date = current.date.trim(),
                                                 startTime = time,
-                                                professionalName = current.professionalName,
                                             ),
+                                            onStarted = openProcess,
                                         )
-                                        if (started) navController.navigate(PROCESS_ROUTE) {
-                                            launchSingleTop = true
-                                        }
                                     }
                                 },
-                                reservationBlocked = when {
-                                    !reservation.canStart ->
-                                        "Tenés una solicitud de turno pendiente. " +
-                                            "Consultá su estado en Cuenta antes de iniciar otra."
-                                    else -> null
+                                reservationBlocked = "Tenés una solicitud pendiente. Consultala en Cuenta."
+                                    .takeIf { reservation.process?.isFinal == false },
+                                startMessage = reservation.message.takeIf { reservation.process == null },
+                                retryLabel = reservation.startRequest?.let {
+                                    "Reintentar solicitud del ${it.date} a las ${it.startTime} (profesional ${it.professionalId})"
                                 },
+                                starting = starting,
+                                onRetryStart = { reservationViewModel.retryStart(openProcess) },
                                 onBack = {
                                     availabilityViewModel.reset()
                                     navController.popBackStack()
@@ -192,21 +189,11 @@ class MainScreen {
                     }
                     composable(PROCESS_ROUTE) {
                         val reservation = reservationViewModel.state.value
-                        val origin = navController.previousBackStackEntry?.destination?.route
-                        val refreshAvailability = origin == AVAILABILITY_ROUTE && reservation.process == null &&
-                            (reservation.start == StartStatus.REJECTED || reservation.start == StartStatus.NOT_REGISTERED)
                         val goBack: () -> Unit = {
                             reservationViewModel.dismiss()
-                            when {
-                                refreshAvailability -> {
-                                    navController.popBackStack()
-                                    availabilityViewModel.consult()
-                                }
-                                origin == AppDestination.Reservations.route -> navController.popBackStack()
-                                else -> {
-                                    availabilityViewModel.reset()
-                                    navController.popBackStack(AppDestination.Search.route, inclusive = false)
-                                }
+                            navController.popBackStack()
+                            if (navController.currentDestination?.route == AVAILABILITY_ROUTE) {
+                                availabilityViewModel.consult()
                             }
                         }
                         BackHandler(onBack = goBack)
@@ -214,11 +201,9 @@ class MainScreen {
                             processScreen.Content(
                                 reservation,
                                 reservationViewModel::refresh,
-                                reservationViewModel::retryStart,
                                 reservationViewModel::changePhone,
                                 reservationViewModel::submitPhone,
                                 onBack = goBack,
-                                backLabel = if (refreshAvailability) "Volver a disponibilidad" else "Volver",
                             )
                         }
                     }

@@ -76,3 +76,9 @@ El inicio incierto puede retomarse desde Buscar. El proceso confirmado como pend
 ### Verificación del ajuste de KMP (2026-11-27)
 
 `ReservationViewModelTest` verifica un inicio nuevo después de recibir tarde el cierre anterior y que el UUID de otro pendiente nunca se reutilice para iniciar. La suite host pasó con 168 pruebas. El APK debug compiló y lint quedó sin errores. El recorrido visual en Android queda pendiente.
+
+### Ajuste del 2026-11-28
+
+Disponibilidad conserva el pedido incierto y permite repetir el POST con su UUID original. Reserva se abre al recibir el proceso. Si Turnos informa otro pendiente, se retoma desde Cuenta.
+
+`ReservationViewModelTest` verifica el mismo cuerpo al reintentar, la apertura solo tras recibir el proceso y el aviso de Cuenta sin lectura automática. `./gradlew --offline :shared:testAndroidHostTest :androidApp:assembleDebug :androidApp:lintDebug` completó el build con 161 pruebas host sin fallos y lint sin errores. La navegación queda pendiente de verificación en Android.

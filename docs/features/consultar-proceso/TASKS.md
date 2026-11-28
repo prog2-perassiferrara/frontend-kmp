@@ -85,3 +85,7 @@ Inicio incierto, proceso conocido y teléfono comparten «Actualizar estado». L
 La presentación usa un texto por fase y conserva vencimiento y errores. `ProcessPresentationTest` verifica los textos de confirmación, envío y rechazo de teléfono. Con los textos actualizados volvieron a pasar las 168 pruebas host, la compilación del APK debug y lint.
 
 **Regreso desde Reserva:** el botón «Volver» y Atrás comparten una acción de Navigation Compose. Pasaron 168 pruebas host, compiló el APK debug y lint quedó sin errores. Queda pendiente comprobar en Android el regreso a Cuenta, a Buscar y a Disponibilidad con recarga de horarios.
+
+### Ajuste del 2026-11-28
+
+Reserva solo muestra procesos conocidos. «Volver» y Atrás regresan al destino anterior y recargan horarios si es Disponibilidad. La evidencia automatizada está en [inicio de reserva](../iniciar-reserva/TASKS.md#ajuste-del-2026-11-28). Queda pendiente comprobar la navegación en Android.

@@ -30,57 +30,37 @@ class ProcessScreen {
     fun Content(
         state: ReservationUiState,
         onRefresh: () -> Unit,
-        onRetry: () -> Unit,
         onPhoneChange: (String) -> Unit,
         onSubmitPhone: () -> Unit,
         onBack: () -> Unit,
-        backLabel: String,
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text("Reserva", style = MaterialTheme.typography.headlineSmall)
-            if (state.start != StartStatus.SENDING) {
-                TextButton(onClick = onBack) { Text(backLabel) }
-            }
+            TextButton(onClick = onBack) { Text("Volver") }
         }
-        if (state.professionalName.isNotBlank()) {
-            Text(state.professionalName, style = MaterialTheme.typography.titleMedium)
+        val process = state.process ?: return
+        process.professionalName.takeIf { it.isNotBlank() }?.let {
+            Text(it, style = MaterialTheme.typography.titleMedium)
         }
-        val selectionText = listOf(state.date, displayTime(state.startTime))
-            .filter { it.isNotBlank() }
-            .joinToString(" · ")
-        if (selectionText.isNotBlank()) {
-            Text(selectionText, style = MaterialTheme.typography.bodyMedium)
-        }
+        Text("${process.date} · ${displayTime(process.startTime)}", style = MaterialTheme.typography.bodyMedium)
         HorizontalDivider()
 
-        val process = state.process
-        if (process != null) {
-            val status = when (state.phone) {
-                PhoneStatus.SENDING -> "Enviando teléfono…"
-                PhoneStatus.UNCERTAIN -> "Actualizá el estado antes de volver a enviar el teléfono."
-                PhoneStatus.IDLE -> processStatusLabel(process)
-            }
-            Text(status, style = MaterialTheme.typography.titleMedium)
-            processReason(process.reasonCode)?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-            expirationNotice(process)?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-            if (state.phone == PhoneStatus.IDLE && process.canSubmitPhone) {
-                PhoneForm(state, onPhoneChange, onSubmitPhone)
-            }
-        } else {
-            when (state.start) {
-                StartStatus.SENDING -> Text("Enviando tu solicitud…")
-                StartStatus.UNCERTAIN -> Text("Actualizá el estado para verificar si tu solicitud quedó registrada.")
-                StartStatus.NOT_REGISTERED -> Text("Tu solicitud no quedó registrada.")
-                StartStatus.REJECTED, StartStatus.IDLE -> Unit
-            }
+        val status = when (state.phone) {
+            PhoneStatus.SENDING -> "Enviando teléfono…"
+            PhoneStatus.UNCERTAIN -> "Actualizá el estado antes de volver a enviar el teléfono."
+            PhoneStatus.IDLE -> processStatusLabel(process)
+        }
+        Text(status, style = MaterialTheme.typography.titleMedium)
+        processReason(process.reasonCode)?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+        expirationNotice(process)?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+        if (state.phone == PhoneStatus.IDLE && process.canSubmitPhone) {
+            PhoneForm(state, onPhoneChange, onSubmitPhone)
         }
         if (state.phone != PhoneStatus.IDLE) state.phoneMessage?.let { Message(it) }
         state.message?.let { Message(it) }
-        if (state.loading || state.start == StartStatus.SENDING) CircularProgressIndicator()
+        if (state.loading) CircularProgressIndicator()
 
-        if (state.start == StartStatus.NOT_REGISTERED) {
-            Button(onClick = onRetry, modifier = Modifier.fillMaxWidth()) { Text("Reintentar inicio") }
-        } else if (state.start == StartStatus.UNCERTAIN || process?.isFinal == false) {
+        if (!process.isFinal) {
             Button(onClick = onRefresh, enabled = !state.loading, modifier = Modifier.fillMaxWidth()) {
                 Text(if (state.loading && state.phone != PhoneStatus.SENDING) "Actualizando…" else "Actualizar estado")
             }

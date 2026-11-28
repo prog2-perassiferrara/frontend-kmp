@@ -24,10 +24,10 @@
 2. Cuenta usa `ReservationsApi.reservations(...)` y muestra el pendiente separado del historial.
 3. Al tocar el pendiente en Cuenta, `MainScreen` abre el proceso con `ReservationViewModel.present(...)`.
 4. La pantalla presenta la fase agrupada en textos, el vencimiento convertido a la zona de atención y un aviso de teléfono. No calcula vencimientos ni estados.
-5. `MainScreen` usa el destino anterior de Navigation Compose y el resultado del inicio para determinar el regreso desde Reserva. La pantalla y el sistema invocan la misma acción.
-5. `refresh()` repite el `GET` del proceso conocido. Si falla, conserva el último proceso y muestra el mensaje con “Reintentar”.
-6. Buscar ofrece verificar por UUID un inicio incierto. `dismiss()` conserva procesos abiertos e intentos que requieren seguimiento.
-7. Un fallo al listar en Cuenta muestra el error y permite actualizar.
+5. `MainScreen` vuelve al destino anterior y recarga horarios si vuelve a Disponibilidad. La pantalla y el sistema invocan la misma acción.
+6. `refresh()` repite el `GET` del proceso conocido. Si falla, conserva el último proceso y muestra el mensaje con “Reintentar”.
+7. El reintento de un inicio incierto se resuelve en Disponibilidad mediante el reenvío idempotente definido en CU-06.
+8. Un fallo al listar en Cuenta muestra el error y permite actualizar.
 
 **Sin polling:** la actualización es manual y al abrir el proceso. No hay temporizador ni observación de segundo plano.
 
@@ -58,16 +58,14 @@
 ## Estado, operaciones y errores
 
 - La consulta de pendientes se realiza al abrir Cuenta.
-- `refresh()` conserva el proceso anterior ante un fallo; no lo reemplaza por un estado vacío.
-- `refresh()` usa el mismo `GET` para el proceso conocido y el inicio incierto. Solo el `404` del UUID original del inicio permite repetirlo.
-- `dismiss()` descarta un proceso final o un rechazo; conserva un proceso pendiente o incierto. `reset()` descarta todo al cerrar sesión.
+- `refresh()` consulta un proceso conocido y conserva el último estado si falla la lectura.
+- `dismiss()` descarta un proceso final y conserva el intento incierto si lo hay. `reset()` descarta todo al cerrar sesión.
 - `expiresAt` se presenta como `DD/MM/AAAA · HH:mm` mediante `formatInstantInZone` con `ATTENTION_TIME_ZONE` (`America/Argentina/Buenos_Aires`), la misma zona de las horas locales de atención, sin compararlo con el reloj del dispositivo ni modificar el valor recibido.
 - El teléfono solo se anuncia; `canSubmitPhone` no habilita un envío en esta funcionalidad.
-- Solo un `404` o el código `RESERVATION_PROCESS_NOT_FOUND` acredita inexistencia; `400`, `403` y `5xx` no habilitan repetir el inicio.
 
 ## Dependencias y configuración
 
-No se agregan dependencias ni configuración. Se reutilizan Ktor, kotlinx.serialization, Compose Material 1, la sesión cifrada y `TURNOS_BASE_URL`.
+No se agregan dependencias ni configuración. Se reutilizan Ktor, kotlinx.serialization, Compose Material 3, la sesión cifrada y `TURNOS_BASE_URL`.
 
 ## Estrategia de validación
 
@@ -80,7 +78,7 @@ No se agregan dependencias ni configuración. Se reutilizan Ktor, kotlinx.serial
 | CA-05 | `ReservationViewModelTest` | Actualización exitosa y fallo que conserva el proceso. |
 | CA-06 | `MyReservationsViewModelTest`; emulador | Cuenta recibe el pendiente y permite abrirlo. |
 | CA-07 | `MyReservationsViewModelTest`; emulador | Un error de listado permite actualizar. |
-| CA-08 | `ReservationViewModelTest`; emulador | Se conserva el pendiente al salir y Buscar ofrece verificar un inicio incierto. |
+| CA-08 | `ReservationViewModelTest`; emulador | Se conserva el pendiente al salir. El regreso al destino anterior se comprueba en Android. |
 | CA-09 | `ReservationViewModelTest` | Respuesta tardía tras `reset` no publica. |
 | CA-10 | Revisión de dependencias y código | Sin almacenamiento nuevo, polling ni reconciliación propia. |
 

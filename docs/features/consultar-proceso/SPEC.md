@@ -17,7 +17,7 @@ Mostrar el progreso que Turnos informa para el proceso propio, permitir actualiz
 - **RF-05 · Actualización:** permitir actualizar el proceso conocido sin polling permanente. La actualización no crea efectos.
 - **RF-06 · Pendiente propio:** al entrar en Cuenta, la consulta de reservas muestra el pendiente informado por Turnos y permite abrir su progreso.
 - **RF-07 · Error de consulta:** si falla el listado, informar el error y permitir actualización sin interpretar ausencia de proceso.
-- **RF-08 · Salir y volver:** salir de la pantalla no cancela ni abandona el proceso. «Volver» y Atrás regresan a Cuenta si el proceso se abrió allí, o a Buscar en el flujo de búsqueda. Si el inicio fue rechazado o no quedó registrado y se abrió desde Disponibilidad, ambas acciones vuelven a Disponibilidad y actualizan los horarios. Desde Buscar se puede verificar un inicio incierto.
+- **RF-08 · Salir y volver:** salir no cancela ni abandona el proceso. «Volver» y Atrás regresan al destino anterior. Si es Disponibilidad, se recargan los horarios.
 - **RF-09 · Sesión y respuestas tardías:** una respuesta de una sesión anterior no reabre el proceso ni publica datos de otra cuenta. Un `401` conserva el cierre de sesión existente.
 - **RF-10 · Sin estado local nuevo:** el progreso no se persiste; al reabrir se consulta Turnos. No hay cola offline, polling ni reconciliación propia.
 
@@ -55,7 +55,7 @@ Mostrar el progreso que Turnos informa para el proceso propio, permitir actualiz
 - **CA-05 · RF-05:** “Actualizar” repite el `GET` y conserva el último proceso si la actualización falla.
 - **CA-06 · RF-06:** iniciar sesión abre Buscar. Cuenta muestra el pendiente de Turnos y permite abrirlo.
 - **CA-07 · RF-07:** un fallo en Cuenta permite actualizar el listado.
-- **CA-08 · RF-08:** salir no cancela el proceso y un inicio incierto se puede verificar desde Buscar. «Volver» y Atrás aplican la misma regla de regreso a Cuenta, Buscar o Disponibilidad.
+- **CA-08 · RF-08:** «Volver» y Atrás aplican el mismo regreso y conservan el proceso sin cancelarlo.
 - **CA-09 · RF-09:** una respuesta tardía tras cerrar sesión no publica el proceso.
 - **CA-10 · RF-10:** no se agrega almacenamiento local, cola, polling ni reconciliación propia.
 

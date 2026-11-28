@@ -37,13 +37,17 @@ class AvailabilityScreen {
         onRetry: () -> Unit,
         onReserve: () -> Unit,
         reservationBlocked: String?,
+        startMessage: String?,
+        retryLabel: String?,
+        starting: Boolean,
+        onRetryStart: () -> Unit,
         onBack: () -> Unit,
     ) {
         val enabled = !state.isLoading
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text("Disponibilidad", style = MaterialTheme.typography.headlineSmall)
-            TextButton(onClick = onBack) { Text("Volver") }
+            TextButton(onClick = onBack, enabled = !starting) { Text("Volver") }
         }
         Text(state.professionalName, style = MaterialTheme.typography.titleMedium)
         if (state.categoryName.isNotBlank()) {
@@ -64,6 +68,12 @@ class AvailabilityScreen {
             if (state.retryable) Button(onClick = onRetry, enabled = enabled) { Text("Reintentar") }
         }
 
+        startMessage?.let { FieldError(it) }
+        if (starting) CircularProgressIndicator()
+        if (retryLabel != null && !starting) {
+            Button(onClick = onRetryStart) { Text(retryLabel) }
+        }
+
         if (state.hasResult) {
             if (state.isEmptyResult) {
                 Text("No hay horarios para el ${displayDate(state.date)}.")
@@ -80,7 +90,7 @@ class AvailabilityScreen {
                 }
                 Button(
                     onClick = onReserve,
-                    enabled = state.selectedTime != null && !state.isLoading && reservationBlocked == null,
+                    enabled = state.selectedTime != null && !state.isLoading && reservationBlocked == null && retryLabel == null && !starting,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text("Solicitar reserva")
