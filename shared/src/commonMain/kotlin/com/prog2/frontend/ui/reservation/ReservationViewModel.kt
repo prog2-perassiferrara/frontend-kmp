@@ -37,6 +37,14 @@ class ReservationViewModel(
         return true
     }
 
+    /** Al volver a Disponibilidad descarta el aviso de un rechazo anterior. */
+    fun clearStartRejection() {
+        val current = state.value
+        if (current.process == null && current.startRequest == null && current.message != null) {
+            mutableState.value = current.copy(message = null)
+        }
+    }
+
     fun retryStart(onStarted: () -> Unit = {}) {
         val current = state.value
         val request = current.startRequest ?: return
@@ -114,7 +122,10 @@ class ReservationViewModel(
         if (current.process?.id == process.id && (current.loading || current.phone == PhoneStatus.UNCERTAIN)) return
         job?.cancel()
         job = null
-        mutableState.value = ReservationUiState(process = process, startRequest = current.startRequest)
+        mutableState.value = ReservationUiState(
+            process = process,
+            startRequest = current.startRequest?.takeUnless { it.requestId == process.id },
+        )
     }
 
     fun dismiss() {

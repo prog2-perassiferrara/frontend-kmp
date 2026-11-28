@@ -60,7 +60,7 @@
 - `AvailabilityUiState`: profesional seleccionado, fecha, horarios, horario marcado, carga, resultado obtenido y error.
 - `open(professional, initialDate)` fija la selección. `consult()` consulta la fecha vigente al abrir la pantalla o al volver de una solicitud. `selectTime(time)` marca un horario ofrecido y `retry()` repite la fecha vigente.
 - `changeDate` y cada nueva consulta descartan el horario marcado, porque pertenecía a otra lista.
-- `400`/`404` se informan sin reintento; `503`, `5xx`, transporte o cuerpo ilegible permiten “Reintentar”. El `401` lo resuelve el cliente protegido.
+- `400`/`404` se informan sin reintento; `503`, `5xx`, transporte o cuerpo ilegible permiten consultar otra vez tocando el día. El `401` lo resuelve el cliente protegido.
 - `reset()` cancela la consulta y descarta el estado al cerrar sesión.
 
 ## Dependencias y configuración

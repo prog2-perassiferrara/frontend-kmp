@@ -13,7 +13,7 @@ Mostrar las reservas propias informadas por Turnos, diferenciando el historial d
 - **RF-01 · Consulta:** `GET /api/reservations?page={n}&size={m}` con el JWT de usuario existente. Cada entrada a la pestaña Cuenta relee la primera página; no se consulta Catálogo ni se guardan datos en el dispositivo.
 - **RF-02 · Contenido:** se muestran el nombre histórico del profesional (o una referencia por identificador si Turnos no lo conserva), la fecha, la hora local de atención, el estado y el motivo informado. No se inventan datos ausentes.
 - **RF-03 · Pendiente separado:** el `pending` se presenta como proceso en curso, nunca como reserva confirmada, y permite abrir CU-08 con el estado ya recibido.
-- **RF-04 · Estados de la consulta:** carga inicial, lista vacía, error con reintento y actualización manual de la página actual.
+- **RF-04 · Estados de la consulta:** carga inicial, lista vacía, error y reconsulta de la página actual con «Actualizar».
 - **RF-05 · Paginación:** se usa la página y los totales devueltos por Turnos (tamaño 10), con “Anterior” y “Siguiente”. No hay filtros ni orden propio.
 
 ## Fuera de alcance

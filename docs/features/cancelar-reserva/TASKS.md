@@ -72,3 +72,5 @@ Cada RF tiene CA y validación en el PLAN; las tareas no agregan alcance. Sin de
 ### Verificación del ajuste de KMP (2026-11-27)
 
 `MyReservationsViewModelTest` comprueba que se lea solo la reserva afectada ante un fallo y que la fila siga bloqueada hasta una lectura exitosa. La suite host pasó con 168 pruebas. El APK debug compiló y lint quedó sin errores. El recorrido visual en Android queda pendiente.
+
+**Regresión del 2026-11-28.** Si una recarga del historial ya muestra la reserva como `CANCELLED`, se quita la marca local de verificación de esa fila. Verificado por `reloadedCancelledRowClearsVerificationFlag`.

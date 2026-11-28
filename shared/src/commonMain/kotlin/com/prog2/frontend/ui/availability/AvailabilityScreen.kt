@@ -34,9 +34,8 @@ class AvailabilityScreen {
         state: AvailabilityUiState,
         onDate: (String) -> Unit,
         onTime: (String) -> Unit,
-        onRetry: () -> Unit,
         onReserve: () -> Unit,
-        reservationBlocked: String?,
+        canReserve: Boolean,
         startMessage: String?,
         retryLabel: String?,
         starting: Boolean,
@@ -65,7 +64,6 @@ class AvailabilityScreen {
 
         state.error?.let {
             FieldError(it)
-            if (state.retryable) Button(onClick = onRetry, enabled = enabled) { Text("Reintentar") }
         }
 
         startMessage?.let { FieldError(it) }
@@ -90,13 +88,10 @@ class AvailabilityScreen {
                 }
                 Button(
                     onClick = onReserve,
-                    enabled = state.selectedTime != null && !state.isLoading && reservationBlocked == null && retryLabel == null && !starting,
+                    enabled = state.selectedTime != null && enabled && canReserve,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text("Solicitar reserva")
-                }
-                reservationBlocked?.let {
-                    Text(it, style = MaterialTheme.typography.bodyMedium)
                 }
                 Text(
                     "El horario se asegura al confirmar la reserva.",

@@ -414,6 +414,29 @@ class MyReservationsViewModelTest {
     }
 
     @Test
+    fun reloadedCancelledRowClearsVerificationFlag() = runTest(dispatcher) {
+        val api = FakeApi()
+        val target = confirmed(PROCESS_ID)
+        api.onReservations = { page, size -> page(listOf(target), page, size, total = 1) }
+        api.onCancel = { throw ReservationException(ReservationFailure.UNCERTAIN, message = "Sin respuesta") }
+        api.onProcess = { throw ReservationException(ReservationFailure.UNCERTAIN, message = "Sin conexión") }
+        val vm = viewModel(api)
+        vm.load()
+        runCurrent()
+        vm.openCancellation(target)
+        vm.confirmCancellation()
+        runCurrent()
+        assertEquals(setOf(PROCESS_ID), vm.state.value.unverifiedCancellations)
+
+        api.onReservations = { page, size -> page(listOf(target.copy(state = "CANCELLED")), page, size, total = 1) }
+        vm.refresh()
+        runCurrent()
+
+        assertEquals("CANCELLED", vm.state.value.reservations.single().state)
+        assertTrue(vm.state.value.unverifiedCancellations.isEmpty())
+    }
+
+    @Test
     fun resetClearsTheStateAndAllowsANewRead() = runTest(dispatcher) {
         val api = FakeApi()
         api.onReservations = { page, size -> page(listOf(confirmed(PROCESS_ID)), page, size, total = 1) }

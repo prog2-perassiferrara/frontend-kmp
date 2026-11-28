@@ -35,7 +35,7 @@ Permitir que una persona autenticada encuentre profesionales sobre la copia loca
 2. La persona ajusta filtros y elige “Buscar”; la app valida el formato local y consulta desde la página 0.
 3. Mientras espera se muestra el progreso y se deshabilitan las acciones.
 4. Con resultados se muestran los profesionales, los totales y la paginación; si la copia no es vigente, aparece el aviso.
-5. Sin coincidencias se informa un vacío válido. Ante un error se explica el problema y se ofrece “Reintentar”.
+5. Sin coincidencias se informa un vacío válido. Ante un error se explica el problema. El botón «Buscar» permite consultar de nuevo desde la primera página.
 
 ## Reglas y casos alternativos
 
@@ -54,7 +54,7 @@ Permitir que una persona autenticada encuentre profesionales sobre la copia loca
 - **CA-03 · RF-06:** con `catalog.state != CURRENT` o `copyAvailable=false` se muestra el aviso; con `CURRENT` no aparece.
 - **CA-04 · RF-07:** un resultado vacío se informa como falta de coincidencias, sin error ni reintento.
 - **CA-05 · RF-07:** `503 CATALOG_COPY_UNAVAILABLE` y la indisponibilidad de Catálogo se informan como error, diferenciados del vacío.
-- **CA-06 · RF-07:** un fallo de transporte se informa y “Reintentar” repite la consulta vigente.
+- **CA-06 · RF-07:** un fallo de transporte se informa y «Buscar» consulta los filtros actuales desde la primera página.
 - **CA-07 · RF-09:** un 401 cierra la sesión con el comportamiento existente y al cerrar sesión se descartan filtros y resultados.
 - **CA-08 · RF-08:** las categorías pobladas por Catálogo se ofrecen en el filtro; un fallo de categorías no bloquea la búsqueda.
 - **CA-09 · RF-10, RF-11:** el área autenticada muestra la búsqueda y conserva filtros y resultados durante la rotación; no se agregan destinos futuros.

@@ -123,6 +123,8 @@ class MyReservationsViewModel(
         try {
             val result = reservations.reservations(page, PAGE_SIZE)
             val current = mutableState.value
+            val cancelledIds = result.content.filter { it.state == "CANCELLED" }.map { it.id }
+            val unverified = current.unverifiedCancellations - cancelledIds.toSet()
             mutableState.value = current.copy(
                 loading = false,
                 loaded = true,
@@ -132,7 +134,8 @@ class MyReservationsViewModel(
                 page = result.page,
                 totalPages = result.totalPages,
                 totalElements = result.totalElements,
-                cancelMessage = current.cancelMessage.takeIf { current.unverifiedCancellations.isNotEmpty() },
+                unverifiedCancellations = unverified,
+                cancelMessage = current.cancelMessage.takeIf { unverified.isNotEmpty() },
             )
         } catch (cancelled: CancellationException) {
             throw cancelled

@@ -67,3 +67,5 @@ Ninguna. La vuelta desde disponibilidad usa el `NavController` (`popBackStack`):
 ### Ajuste del 2026-11-27
 
 - [x] **T8 · Fila de fechas** (RF-02, RF-07, RF-09). `AvailabilityDaysTest` cubre precarga, zona de atención y cambio de mes. `AvailabilityViewModelTest` cubre el reemplazo de una consulta en curso. `./gradlew --offline :shared:testAndroidHostTest :androidApp:assembleDebug :androidApp:lintDebug` terminó correctamente, con 166 pruebas sin fallos y lint sin errores. La revisión visual en Android queda pendiente.
+
+**Ajuste del 2026-11-28.** Volver a tocar el día consulta los horarios tras un fallo. Verificado en `AvailabilityViewModelTest`.

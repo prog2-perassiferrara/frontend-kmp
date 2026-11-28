@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -52,11 +51,7 @@ class MyReservationsScreen {
 
         if (state.loading && !state.loaded) CircularProgressIndicator()
         state.cancelMessage?.let { Notice(it) }
-        state.message?.let {
-            Notice(it, error = true)
-            Button(onClick = onRefresh, enabled = !state.loading) { Text("Reintentar") }
-            if (state.loading) CircularProgressIndicator()
-        }
+        state.message?.let { Notice("$it Volvé a tocar Actualizar.", error = true) }
 
         state.pending?.let { pending ->
             PendingProcess(pending, onOpenProcess)

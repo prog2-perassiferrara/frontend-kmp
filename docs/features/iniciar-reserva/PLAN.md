@@ -32,7 +32,7 @@
 
 **Invalidación:** cada operación cancela el job anterior; `reset()` cancela el job y descarta el estado. Las pruebas cubren una respuesta tardía tras `reset` y una respuesta de una operación anterior. No se mantiene un token adicional.
 
-**Concurrencia de UI**. El ViewModel bloquea otro inicio mientras espera una respuesta o conserva un intento incierto. La disponibilidad y la idempotencia se resuelven en Turnos.
+**Concurrencia de UI**. El ViewModel bloquea otro inicio mientras espera una respuesta o conserva un intento incierto. Turnos decide si existe otro pendiente, si el horario sigue disponible y si el inicio ya se registró con la misma clave. Una vista anterior del proceso no bloquea otro inicio.
 
 ## Componentes afectados
 

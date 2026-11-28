@@ -136,7 +136,7 @@ class SearchViewModelTest {
     }
 
     @Test
-    fun unavailableCopyIsAnErrorAndRetryRepeatsTheQuery() = runTest(dispatcher) {
+    fun unavailableCopyIsAnErrorAndSearchRepeatsTheQuery() = runTest(dispatcher) {
         val api = FakeCatalogApi()
         api.searchAnswer = { throw CatalogException(CatalogError.COPY_UNAVAILABLE) }
         val vm = viewModel(api)
@@ -144,12 +144,11 @@ class SearchViewModelTest {
         runCurrent()
 
         assertEquals(CatalogError.COPY_UNAVAILABLE.message, vm.state.value.error)
-        assertTrue(vm.state.value.retryable)
         assertFalse(vm.state.value.hasResult)
         assertFalse(vm.state.value.isEmptyResult)
 
         api.searchAnswer = { page(listOf(ana)) }
-        vm.retry()
+        vm.search()
         runCurrent()
 
         assertEquals(2, api.queries.size)
@@ -166,7 +165,6 @@ class SearchViewModelTest {
         runCurrent()
 
         assertEquals(CatalogError.INVALID_CRITERIA.message, vm.state.value.error)
-        assertFalse(vm.state.value.retryable)
     }
 
     @Test
@@ -187,6 +185,30 @@ class SearchViewModelTest {
         assertEquals(2, api.categoryCalls)
         assertFalse(vm.state.value.categoriesUnavailable)
         assertEquals(listOf(clinic), vm.state.value.categories)
+    }
+
+    @Test
+    fun searchAfterEditingFilterStartsFromFirstPage() = runTest(dispatcher) {
+        val api = FakeCatalogApi()
+        api.searchAnswer = { query ->
+            if (query.page == 2 && query.name == null) throw CatalogException(CatalogError.UNAVAILABLE)
+            page(listOf(ana), page = query.page, totalPages = 3)
+        }
+        val vm = viewModel(api)
+        vm.ensureLoaded()
+        runCurrent()
+        vm.nextPage()
+        runCurrent()
+        vm.nextPage()
+        runCurrent()
+        assertEquals(2, api.queries.last().page)
+
+        vm.changeName("Ana")
+        vm.search()
+        runCurrent()
+
+        assertEquals("Ana", api.queries.last().name)
+        assertEquals(0, api.queries.last().page)
     }
 
     @Test

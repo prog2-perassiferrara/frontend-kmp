@@ -82,7 +82,7 @@ No se agregan dependencias. Se reutilizan Ktor, kotlinx.serialization, Compose M
 | CA-03 | `SearchViewModelTest.initialLoadSearchesWithoutFiltersAndFlagsOutdatedCopy`; emulador | Aviso mostrado en vivo durante un ciclo real `SYNCHRONIZING` de Catálogo (`/tmp/cu04-warning.png`). |
 | CA-04 | `anEmptyPageIsAValidResultWithoutError`; emulador | “No se encontraron profesionales…”. |
 | CA-05 | `unavailableCopyIsAnErrorAndRetryRepeatsTheQuery`; `categoriesReportUnavailableCopyWithTheContractCode` | Mensaje diferenciado del vacío. |
-| CA-06 | `KtorCatalogApiTest.mapsSearchErrorsWithoutRetrying`; emulador | Error de transporte observado y “Reintentar” exitoso. |
+| CA-06 | `KtorCatalogApiTest.mapsSearchErrorsWithoutRetrying`; emulador | Error de transporte y nueva consulta con «Buscar». |
 | CA-07 | `a401ClosesTheSessionThroughTheExistingClient`; emulador | Cierre de sesión y descarte de filtros. |
 | CA-08 | `readsCategoriesIncludingDisabledOnes`; `aCategoriesFailureDoesNotBlockSearch…`; emulador | Ocho categorías reales en el filtro. |
 | CA-09 | `resetDiscardsFilters…`; emulador con rotación | Estado conservado al rotar. |

@@ -97,10 +97,10 @@ class MainScreen {
                                 searchViewModel::changeEnabled,
                                 searchViewModel::changeAvailableOn,
                                 searchViewModel::search,
-                                searchViewModel::retry,
                                 searchViewModel::previousPage,
                                 searchViewModel::nextPage,
                                 onSelect = { professional ->
+                                    reservationViewModel.clearStartRejection()
                                     availabilityViewModel.open(
                                         professional,
                                         availabilityDays(searchViewModel.state.value.availableOn).first().date,
@@ -145,7 +145,11 @@ class MainScreen {
                         val availability = availabilityViewModel.state.value
                         val reservation = reservationViewModel.state.value
                         val starting = reservation.startRequest != null && reservation.loading
-                        BackHandler(enabled = starting) {}
+                        val goBack: () -> Unit = {
+                            availabilityViewModel.reset()
+                            navController.popBackStack()
+                        }
+                        BackHandler { if (!starting) goBack() }
                         val openProcess: () -> Unit = {
                             if (navController.currentBackStackEntry == entry) {
                                 navController.navigate(PROCESS_ROUTE) { launchSingleTop = true }
@@ -154,9 +158,11 @@ class MainScreen {
                         ScreenLayout {
                             availabilityScreen.Content(
                                 availability,
-                                availabilityViewModel::selectDate,
+                                { date ->
+                                    reservationViewModel.clearStartRejection()
+                                    availabilityViewModel.selectDate(date)
+                                },
                                 availabilityViewModel::selectTime,
-                                availabilityViewModel::retry,
                                 onReserve = {
                                     val current = availabilityViewModel.state.value
                                     val professionalId = current.professionalId
@@ -172,18 +178,14 @@ class MainScreen {
                                         )
                                     }
                                 },
-                                reservationBlocked = "Tenés una solicitud pendiente. Consultala en Cuenta."
-                                    .takeIf { reservation.process?.isFinal == false },
+                                canReserve = reservation.canStart,
                                 startMessage = reservation.message.takeIf { reservation.process == null },
                                 retryLabel = reservation.startRequest?.let {
                                     "Reintentar solicitud del ${it.date} a las ${it.startTime} (profesional ${it.professionalId})"
                                 },
                                 starting = starting,
                                 onRetryStart = { reservationViewModel.retryStart(openProcess) },
-                                onBack = {
-                                    availabilityViewModel.reset()
-                                    navController.popBackStack()
-                                },
+                                onBack = goBack,
                             )
                         }
                     }

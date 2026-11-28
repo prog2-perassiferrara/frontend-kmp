@@ -82,3 +82,9 @@ El inicio incierto puede retomarse desde Buscar. El proceso confirmado como pend
 Disponibilidad conserva el pedido incierto y permite repetir el POST con su UUID original. Reserva se abre al recibir el proceso. Si Turnos informa otro pendiente, se retoma desde Cuenta.
 
 `ReservationViewModelTest` verifica el mismo cuerpo al reintentar, la apertura solo tras recibir el proceso y el aviso de Cuenta sin lectura automática. `./gradlew --offline :shared:testAndroidHostTest :androidApp:assembleDebug :androidApp:lintDebug` completó el build con 161 pruebas host sin fallos y lint sin errores. La navegación queda pendiente de verificación en Android.
+
+**Regresión del bloqueo local.** Una copia pendiente en Reserva puede quedar desactualizada después de consultar o cancelar desde Cuenta. La prueba `aCachedPendingProcessDoesNotBlockStartingAnotherReservation` verifica que el POST llegue a Turnos pese a esa copia. Se conserva el bloqueo mientras el inicio propio está en curso o sigue incierto. Pasaron 162 pruebas host, compilación debug y lint sin errores. Queda pendiente el recorrido en Android.
+
+**Regresión del 2026-11-28.** Abrir desde Cuenta el proceso cuyo UUID coincide con el inicio incierto permite descartar ese intento. Verificado por `ownPendingRecoveredFromAccountClearsUncertainStart`. La suite host pasó con 165 pruebas, el APK debug compiló y lint quedó sin errores.
+
+**Ajuste del 2026-11-28.** Un rechazo de inicio se descarta al abrir Disponibilidad o al tocar una fecha. `ReservationViewModelTest` comprueba que un intento incierto conserva el aviso y el UUID. En el emulador, con respuestas simuladas, se comprobó la limpieza del rechazo, la conservación del aviso incierto y la fecha correcta al reabrir la ficha después de usar Atrás o «Volver». Suite host con 165 pruebas sin fallos, APK debug y lint sin errores.

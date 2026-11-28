@@ -81,7 +81,7 @@ class KtorReservationsApi(private val api: AuthenticatedApiClient) : Reservation
         return when (problem?.code) {
             "INVALID_RESERVATION_SELECTION" -> rejected("La selección dejó de ser válida.", processId)
             "PROFILE_NOT_RESERVABLE" -> rejected("El perfil no permite iniciar reservas.", processId)
-            "ACTIVE_RESERVATION_PROCESS" -> rejected("Ya tenés una solicitud de turno pendiente.", processId)
+            "ACTIVE_RESERVATION_PROCESS" -> rejected("Turnos informó una solicitud pendiente.", processId)
             "REQUEST_ID_CONFLICT" -> rejected("La solicitud no coincide con la ya registrada.", processId)
             "SLOT_NOT_AVAILABLE" -> rejected("El horario dejó de estar disponible.", processId)
             "HOLD_EXPIRED" -> rejected("Se venció el tiempo para completar la reserva.", processId)

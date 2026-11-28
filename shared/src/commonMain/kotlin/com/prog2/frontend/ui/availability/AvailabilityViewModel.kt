@@ -61,13 +61,6 @@ class AvailabilityViewModel(private val availabilityApi: AvailabilityApi) : View
         selectDate(current.date)
     }
 
-    /** Repite la consulta vigente tras un fallo reintentable. */
-    fun retry() {
-        val current = state.value
-        if (!current.canConsult || current.error == null) return
-        request(current.professionalId ?: return, current.date.trim())
-    }
-
     /** Descarta la selección y la consulta pendiente al volver o cerrar sesión. */
     fun reset() {
         requestJob?.cancel()
@@ -84,7 +77,6 @@ class AvailabilityViewModel(private val availabilityApi: AvailabilityApi) : View
                 selectedTime = null,
                 hasResult = false,
                 error = null,
-                retryable = false,
             )
         }
         requestJob = viewModelScope.launch {
@@ -96,16 +88,16 @@ class AvailabilityViewModel(private val availabilityApi: AvailabilityApi) : View
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: AvailabilityException) {
-                showFailure(failure.error.message, failure.error.retryable)
+                showFailure(failure.error.message)
             } catch (failure: SessionException) {
                 // El cliente protegido ya retiró la sesión si correspondía.
-                showFailure(failure.error.message, retryable = true)
+                showFailure(failure.error.message)
             }
         }
     }
 
-    private fun showFailure(message: String, retryable: Boolean) {
-        updateState { it.copy(isLoading = false, hasResult = false, error = message, retryable = retryable) }
+    private fun showFailure(message: String) {
+        updateState { it.copy(isLoading = false, hasResult = false, error = message) }
     }
 
     private fun updateState(transform: (AvailabilityUiState) -> AvailabilityUiState) {

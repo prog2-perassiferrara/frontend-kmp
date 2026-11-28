@@ -51,7 +51,6 @@ class SearchScreen {
         onEnabled: (Boolean?) -> Unit,
         onAvailableOn: (String) -> Unit,
         onSearch: () -> Unit,
-        onRetry: () -> Unit,
         onPrevious: () -> Unit,
         onNext: () -> Unit,
         onSelect: (Professional) -> Unit,
@@ -101,7 +100,6 @@ class SearchScreen {
 
         state.error?.let {
             FieldError(it)
-            if (state.retryable) Button(onClick = onRetry, enabled = enabled) { Text("Reintentar") }
         }
 
         if (state.hasResult) {

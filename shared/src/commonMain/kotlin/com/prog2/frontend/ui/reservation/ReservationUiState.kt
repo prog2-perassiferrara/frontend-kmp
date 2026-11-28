@@ -22,8 +22,9 @@ data class ReservationUiState(
     val phone: PhoneStatus = PhoneStatus.IDLE,
     val phoneMessage: String? = null,
 ) {
+    /** Turnos decide si queda otro pendiente; el proceso mostrado puede estar desactualizado. */
     val canStart: Boolean
-        get() = !loading && startRequest == null && process?.isFinal != false
+        get() = !loading && startRequest == null
 
     /**
      * Solo Turnos habilita el envío. `requiredField` informa el requisito, pero

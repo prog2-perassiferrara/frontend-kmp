@@ -15,7 +15,7 @@ Desde el profesional, la fecha y el horario marcados en CU-05, enviar una única
 - **RF-03 · Resultado:** `202` y `200` se presentan como proceso informado por Turnos, con su fase, vencimiento y datos recibidos. La aceptación inicial no se presenta como reserva confirmada.
 - **RF-04 · Idempotencia:** el `requestId` se conserva como identificador de la acción y como `processId` local. Una repetición propia se acepta sin crear otro proceso.
 - **RF-05 · Rechazos conocidos:** un `400` de selección o perfil, un `409` de conflicto o un rechazo de disponibilidad se informan con su causa y sin reintento ciego.
-- **RF-06 · Proceso existente:** si Turnos informa otro pendiente, se indica que se puede abrir desde Cuenta. Su identificador nunca se usa para volver a iniciar la selección actual.
+- **RF-06 · Proceso existente:** si Turnos informa otro pendiente, se indica que se puede abrir desde Cuenta. El aviso corresponde al último rechazo y se descarta al abrir Disponibilidad desde Buscar o al tocar una fecha. Su identificador nunca se usa para volver a iniciar la selección actual.
 - **RF-07 · Resultado incierto:** ante `503`, `5xx`, timeout o fallo de transporte, Disponibilidad informa que desconoce el resultado y ofrece reenviar el pedido original.
 - **RF-08 · Respuesta perdida:** «Reintentar solicitud» repite el POST con el mismo cuerpo y `requestId`. Turnos devuelve el proceso si ya existe o evalúa el inicio si el primer envío no se registró.
 - **RF-09 · Navegación:** salir no cancela ni abandona el proceso. El intento incierto se retoma desde Disponibilidad mientras viva el ViewModel. El pendiente informado por Turnos se abre desde Cuenta.

@@ -23,7 +23,6 @@ data class SearchUiState(
     val paginationStale: Boolean = false,
     val catalogOutdated: Boolean = false,
     val error: String? = null,
-    val retryable: Boolean = false,
     val nameError: String? = null,
 ) {
     // Los totales pertenecen a la última consulta: si se editó un filtro, paginar

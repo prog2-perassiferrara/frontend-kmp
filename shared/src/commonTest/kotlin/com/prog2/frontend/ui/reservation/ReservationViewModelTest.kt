@@ -97,17 +97,24 @@ class ReservationViewModelTest {
     }
 
     @Test
-    fun leavingAPendingOrUncertainRequestDoesNotPermitAnotherStart() = runTest(dispatcher) {
-        val pendingApi = FakeApi()
-        val pending = viewModel(pendingApi)
-        pending.start(selection)
-        runCurrent()
-        pending.dismiss()
-        pending.start(selection.copy(startTime = "13:30:00"))
-        runCurrent()
-        assertEquals(1, pendingApi.starts.size)
-        assertEquals(REQUEST_ID, pending.state.value.process?.id)
+    fun aCachedPendingProcessDoesNotBlockStartingAnotherReservation() = runTest(dispatcher) {
+        val api = FakeApi()
+        val secondId = "3907a6f1-e2e3-4ba0-bbf4-d72192013999"
+        val vm = viewModel(api, secondId)
+        vm.present(process(state = "WAITING_FOR_RESULT"))
+        vm.dismiss()
 
+        // El resultado del teléfono y su cancelación pueden haber llegado en Cuenta.
+        assertTrue(vm.start(selection.copy(startTime = "13:30:00")))
+        runCurrent()
+
+        assertEquals(secondId, api.starts.single().requestId)
+        assertEquals("13:30:00", api.starts.single().startTime)
+        assertEquals(secondId, vm.state.value.process?.id)
+    }
+
+    @Test
+    fun anUncertainRequestStillBlocksStartingAnotherReservation() = runTest(dispatcher) {
         val uncertainApi = FakeApi()
         uncertainApi.onStart = { throw uncertain(START_MESSAGE) }
         val uncertain = viewModel(uncertainApi)
@@ -196,6 +203,25 @@ class ReservationViewModelTest {
         assertNull(vm.state.value.process)
         assertTrue(api.processes.isEmpty())
         assertTrue(vm.state.value.message.orEmpty().contains("Cuenta"))
+        vm.clearStartRejection()
+        assertNull(vm.state.value.message)
+    }
+
+    @Test
+    fun ownPendingRecoveredFromAccountClearsUncertainStart() = runTest(dispatcher) {
+        val api = FakeApi()
+        api.onStart = { throw uncertain(START_MESSAGE) }
+        val vm = viewModel(api)
+        vm.start(selection)
+        runCurrent()
+        assertEquals(REQUEST_ID, vm.state.value.startRequest?.requestId)
+
+        vm.present(process(state = "WAITING_FOR_RESULT"))
+        vm.dismiss()
+
+        assertEquals(REQUEST_ID, vm.state.value.process?.id)
+        assertNull(vm.state.value.startRequest)
+        assertTrue(vm.state.value.canStart)
     }
 
     @Test
@@ -210,6 +236,8 @@ class ReservationViewModelTest {
         runCurrent()
         assertEquals(0, opened)
         assertFalse(vm.state.value.loading)
+        vm.clearStartRejection()
+        assertEquals(START_MESSAGE, vm.state.value.message)
         assertEquals(api.starts.single(), vm.state.value.startRequest)
         assertFalse(vm.start(selection.copy(startTime = "13:30:00")))
 
@@ -701,6 +729,5 @@ class ReservationViewModelTest {
         const val READ_MESSAGE = "No pudimos actualizar el estado de tu solicitud."
         const val PHONE_UNCERTAIN_MESSAGE =
             "No pudimos confirmar si recibimos tu teléfono. El envío pudo haberse registrado."
-        const val ACTIVE_MESSAGE = "Ya tenés una solicitud de turno pendiente."
     }
 }

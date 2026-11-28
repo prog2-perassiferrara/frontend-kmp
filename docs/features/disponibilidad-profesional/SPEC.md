@@ -35,7 +35,7 @@ Completar el recorrido de búsqueda: desde un profesional encontrado, consultar 
 3. Al tocar otro día se muestra el progreso y se pide disponibilidad de ese día a Turnos.
 4. Con horarios se listan; sin horarios se informa que no hay disponibles para esa fecha.
 5. La persona puede marcar un horario; la app aclara que aún no está reservado.
-6. Ante un error se explica y, si es reintentable, se ofrece “Reintentar”.
+6. Ante un error se explica y, si es temporal, se indica que se puede volver a tocar el día.
 7. “Volver” regresa a la búsqueda con sus filtros y resultados intactos.
 
 ## Reglas y casos alternativos
@@ -52,7 +52,7 @@ Completar el recorrido de búsqueda: desde un profesional encontrado, consultar 
 - **CA-02 · RF-02, RF-03:** la consulta envía `professionalId` y `date` en formato ISO, con el JWT de usuario, sin crear holds ni procesos.
 - **CA-03 · RF-04:** los horarios se muestran en el orden recibido; `HH:mm:ss` y `HH:mm` se presentan como `HH:mm`.
 - **CA-04 · RF-05:** una respuesta con lista vacía se informa como ausencia de horarios, sin error.
-- **CA-05 · RF-05, RF-06:** un fallo de Turnos se informa como error y “Reintentar” repite la consulta vigente.
+- **CA-05 · RF-05, RF-06:** un fallo de Turnos se informa como error y volver a tocar el día repite la consulta.
 - **CA-06 · RF-06:** `400` y `404` invitan a corregir y no ofrecen reintento ciego; un `401` cierra la sesión con el comportamiento existente.
 - **CA-07 · RF-07:** una respuesta de una fecha o profesional anterior no reemplaza los resultados de la selección actual.
 - **CA-08 · RF-08, RF-09:** volver y rotar conservan filtros, página, resultados, selección, fecha y horario marcado; cerrar sesión los descarta.

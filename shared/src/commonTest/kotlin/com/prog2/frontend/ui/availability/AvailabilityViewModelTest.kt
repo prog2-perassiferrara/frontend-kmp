@@ -119,7 +119,7 @@ class AvailabilityViewModelTest {
     }
 
     @Test
-    fun unavailableOffersRetryAndRejectedCriteriaDoesNot() = runTest(dispatcher) {
+    fun selectingTheSameDateRecoversAfterAnError() = runTest(dispatcher) {
         val api = FakeApi()
         api.answer = { _, _ -> throw AvailabilityException(AvailabilityError.UNAVAILABLE) }
         val vm = viewModel(api)
@@ -128,10 +128,9 @@ class AvailabilityViewModelTest {
         vm.consult()
         runCurrent()
         assertEquals(AvailabilityError.UNAVAILABLE.message, vm.state.value.error)
-        assertTrue(vm.state.value.retryable)
 
         api.answer = { id, date -> availabilityOf(id, date) }
-        vm.retry()
+        vm.selectDate("2026-11-09")
         runCurrent()
         assertEquals(2, api.calls.size)
         assertEquals(listOf("12:00:00"), vm.state.value.times)
@@ -141,7 +140,6 @@ class AvailabilityViewModelTest {
         vm.consult()
         runCurrent()
         assertEquals(AvailabilityError.INVALID_QUERY.message, vm.state.value.error)
-        assertFalse(vm.state.value.retryable)
     }
 
     @Test

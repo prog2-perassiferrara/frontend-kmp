@@ -68,3 +68,7 @@
 ### Verificación del ajuste de KMP (2026-11-27)
 
 `SearchViewModelTest` y `KtorCatalogApiTest` verifican el filtro ISO del selector y sus respuestas con los modelos compartidos. La suite host pasó con 168 pruebas. El APK debug compiló y lint quedó sin errores. El recorrido visual en Android queda pendiente.
+
+**Regresión del 2026-11-28.** Reintentar vuelve a la primera página si se editaron los filtros. Con los mismos filtros se repite la página que falló. Verificado por `retryAfterEditingFilterStartsFromFirstPage`.
+
+**Ajuste del 2026-11-28.** «Buscar» vuelve a consultar desde la primera página. `SearchViewModelTest` verifica recuperación tras un fallo y búsqueda tras editar filtros.
