@@ -35,7 +35,6 @@ class ReservationViewModelTest {
         professionalId = 201,
         date = "2026-11-09",
         startTime = "12:30:00",
-        professionalName = "Ana Torres",
     )
 
     @BeforeTest
@@ -98,17 +97,24 @@ class ReservationViewModelTest {
     }
 
     @Test
-    fun leavingAPendingOrUncertainRequestDoesNotPermitAnotherStart() = runTest(dispatcher) {
-        val pendingApi = FakeApi()
-        val pending = viewModel(pendingApi)
-        pending.start(selection)
-        runCurrent()
-        pending.dismiss()
-        pending.start(selection.copy(startTime = "13:30:00"))
-        runCurrent()
-        assertEquals(1, pendingApi.starts.size)
-        assertEquals(REQUEST_ID, pending.state.value.process?.id)
+    fun aCachedPendingProcessDoesNotBlockStartingAnotherReservation() = runTest(dispatcher) {
+        val api = FakeApi()
+        val secondId = "3907a6f1-e2e3-4ba0-bbf4-d72192013999"
+        val vm = viewModel(api, secondId)
+        vm.present(process(state = "WAITING_FOR_RESULT"))
+        vm.dismiss()
 
+        // El resultado del teléfono y su cancelación pueden haber llegado en Cuenta.
+        assertTrue(vm.start(selection.copy(startTime = "13:30:00")))
+        runCurrent()
+
+        assertEquals(secondId, api.starts.single().requestId)
+        assertEquals("13:30:00", api.starts.single().startTime)
+        assertEquals(secondId, vm.state.value.process?.id)
+    }
+
+    @Test
+    fun anUncertainRequestStillBlocksStartingAnotherReservation() = runTest(dispatcher) {
         val uncertainApi = FakeApi()
         uncertainApi.onStart = { throw uncertain(START_MESSAGE) }
         val uncertain = viewModel(uncertainApi)
@@ -118,8 +124,8 @@ class ReservationViewModelTest {
         uncertain.start(selection.copy(startTime = "13:30:00"))
         runCurrent()
         assertEquals(1, uncertainApi.starts.size)
-        assertEquals(StartStatus.UNCERTAIN, uncertain.state.value.start)
-        assertEquals(REQUEST_ID, uncertain.state.value.requestId)
+        assertFalse(uncertain.state.value.loading)
+        assertEquals(REQUEST_ID, uncertain.state.value.startRequest?.requestId)
     }
 
     @Test
@@ -128,17 +134,16 @@ class ReservationViewModelTest {
         val vm = viewModel(api)
 
         vm.start(selection)
-        assertEquals(StartStatus.SENDING, vm.state.value.start)
+        assertTrue(vm.state.value.loading)
         assertNull(vm.state.value.process)
         // El identificador de la acción existe antes de la respuesta y no cambia.
-        assertEquals(REQUEST_ID, vm.state.value.requestId)
+        assertEquals(REQUEST_ID, vm.state.value.startRequest?.requestId)
         runCurrent()
 
         val started = vm.state.value
         assertEquals(process(), started.process)
-        assertEquals(StartStatus.IDLE, started.start)
-        assertEquals(REQUEST_ID, started.requestId)
-        assertEquals("Ana Torres", started.professionalName)
+        assertFalse(started.loading)
+        assertNull(started.startRequest)
         assertEquals(1, api.starts.size)
         assertEquals(REQUEST_ID, api.starts.single().requestId)
         assertEquals(201, api.starts.single().professionalId)
@@ -158,7 +163,7 @@ class ReservationViewModelTest {
         vm.start(selection)
         runCurrent()
         assertEquals(1, api.starts.size)
-        assertEquals(StartStatus.SENDING, vm.state.value.start)
+        assertTrue(vm.state.value.loading)
 
         response.complete(process())
         runCurrent()
@@ -177,239 +182,92 @@ class ReservationViewModelTest {
 
         val state = vm.state.value
         assertNull(state.process)
-        assertEquals(StartStatus.REJECTED, state.start)
+        assertNull(state.startRequest)
         assertEquals("El horario dejó de estar disponible.", state.message)
         assertEquals(1, api.starts.size)
         assertEquals(0, api.processes.size)
     }
 
     @Test
-    fun anErrorWithAProcessIdLoadsThatProcessInsteadOfStartingAnother() = runTest(dispatcher) {
+    fun aDifferentPendingProcessIsLeftForAccountWithoutReadingIt() = runTest(dispatcher) {
         val api = FakeApi()
-        api.onStart = { throw rejected(ACTIVE_MESSAGE, processId = REQUEST_ID) }
-        api.onProcess = { process(state = "HELD") }
+        api.onStart = { throw rejected("Ya tenés un pendiente.", "other") }
         val vm = viewModel(api)
+        var opened = false
 
-        vm.start(selection)
+        vm.start(selection) { opened = true }
         runCurrent()
 
-        val state = vm.state.value
-        assertEquals(process(state = "HELD"), state.process)
-        assertEquals(ACTIVE_MESSAGE, state.message)
-        assertEquals(REQUEST_ID, state.requestId)
-        assertEquals(1, api.starts.size)
-        assertEquals(listOf(REQUEST_ID), api.processes)
-    }
-
-    @Test
-    fun anActiveProcessWhoseReadFailsRemainsVerifiable() = runTest(dispatcher) {
-        val api = FakeApi()
-        api.onStart = { throw rejected(ACTIVE_MESSAGE, processId = REQUEST_ID) }
-        api.onProcess = { throw uncertain(READ_MESSAGE) }
-        val vm = viewModel(api)
-
-        vm.start(selection)
-        runCurrent()
-
-        // Sin el GET no se puede afirmar un rechazo definitivo ni repetir el POST.
-        val state = vm.state.value
-        assertNull(state.process)
-        assertEquals(StartStatus.UNCERTAIN, state.start)
-        assertEquals(REQUEST_ID, state.requestId)
-        assertEquals(READ_MESSAGE, state.message)
-        assertFalse(state.loading)
-
-        vm.retryStart()
-        runCurrent()
-        assertEquals(1, api.starts.size)
-
-        api.onProcess = { process(state = "HELD") }
-        vm.verify()
-        runCurrent()
-        assertEquals(process(state = "HELD"), vm.state.value.process)
-        assertEquals(2, api.processes.size)
-    }
-
-    @Test
-    fun anUncertainStartIsNotPresentedAsSuccessNorAsFailure() = runTest(dispatcher) {
-        val api = FakeApi()
-        api.onStart = { throw uncertain(START_MESSAGE) }
-        val vm = viewModel(api)
-
-        vm.start(selection)
-        runCurrent()
-
-        val state = vm.state.value
-        assertNull(state.process)
-        assertEquals(StartStatus.UNCERTAIN, state.start)
-        assertEquals(START_MESSAGE, state.message)
-        assertEquals(REQUEST_ID, state.requestId)
-        assertEquals(BannerAction.SHOW_PROCESS, state.banner?.action)
-        assertEquals(1, api.starts.size)
-    }
-
-    @Test
-    fun verifyingAnUnregisteredStartAllowsRetryWithTheSameRequestId() = runTest(dispatcher) {
-        val api = FakeApi()
-        api.onStart = { throw uncertain(START_MESSAGE) }
-        api.onProcess = { throw notFound() }
-        val vm = viewModel(api)
-
-        vm.start(selection)
-        runCurrent()
-        vm.verify()
-        runCurrent()
-        assertEquals(StartStatus.NOT_REGISTERED, vm.state.value.start)
-        assertEquals(listOf(REQUEST_ID), api.processes)
-
-        // El reintento recién se habilita luego del 404 de verificación.
-        api.onStart = { process() }
-        vm.retryStart()
-        runCurrent()
-
-        assertEquals(process(), vm.state.value.process)
-        assertEquals(2, api.starts.size)
-        assertEquals(listOf(REQUEST_ID, REQUEST_ID), api.starts.map { it.requestId })
-    }
-
-    @Test
-    fun verifyingAnExistingProcessShowsItWithoutInitiatingAgain() = runTest(dispatcher) {
-        val api = FakeApi()
-        api.onStart = { throw uncertain(START_MESSAGE) }
-        api.onProcess = { process(state = "CONFIRMATION_PENDING") }
-        val vm = viewModel(api)
-
-        vm.start(selection)
-        runCurrent()
-        vm.verify()
-        runCurrent()
-
-        assertEquals(process(state = "CONFIRMATION_PENDING"), vm.state.value.process)
-        assertEquals(1, api.starts.size)
-        assertEquals(listOf(REQUEST_ID), api.processes)
-    }
-
-    @Test
-    fun aFailedVerificationKeepsTheUncertaintyAndDoesNotEnableAnotherStart() = runTest(dispatcher) {
-        val api = FakeApi()
-        api.onStart = { throw uncertain(START_MESSAGE) }
-        api.onProcess = { throw uncertain(READ_MESSAGE) }
-        val vm = viewModel(api)
-
-        vm.start(selection)
-        runCurrent()
-        vm.verify()
-        runCurrent()
-
-        val state = vm.state.value
-        assertEquals(StartStatus.UNCERTAIN, state.start)
-        assertEquals(READ_MESSAGE, state.message)
-        assertFalse(state.loading)
-        assertEquals(BannerAction.SHOW_PROCESS, state.banner?.action)
-
-        // Un 5xx, un 403 o un 400 no acreditan inexistencia: no se repite el POST.
-        vm.retryStart()
-        runCurrent()
-        assertEquals(1, api.starts.size)
-        assertEquals(StartStatus.UNCERTAIN, vm.state.value.start)
-    }
-
-    @Test
-    fun discoveryOpensTheOwnPendingProcessOnlyOnce() = runTest(dispatcher) {
-        val api = FakeApi()
-        api.onPending = { process() }
-        val vm = viewModel(api)
-
-        vm.discover()
-        vm.discover()
-        runCurrent()
-
-        val state = vm.state.value
-        assertEquals(process(), state.process)
-        assertEquals(REQUEST_ID, state.requestId)
-        assertEquals(1, api.pendings)
-        assertEquals(0, api.starts.size)
-    }
-
-    @Test
-    fun withoutAPendingProcessTheSearchRemainsAndNoBannerIsShown() = runTest(dispatcher) {
-        val api = FakeApi()
-        val vm = viewModel(api)
-
-        vm.discover()
-        runCurrent()
-
-        assertEquals(ReservationUiState(), vm.state.value)
-        assertNull(vm.state.value.banner)
-    }
-
-    @Test
-    fun aDiscoveryFailureDoesNotBlockTheSearchAndCanBeRetried() = runTest(dispatcher) {
-        val api = FakeApi()
-        api.onPending = { throw uncertain(READ_MESSAGE) }
-        val vm = viewModel(api)
-
-        vm.discover()
-        runCurrent()
-
-        // El fallo no se interpreta como ausencia de proceso.
+        assertFalse(opened)
+        assertNull(vm.state.value.startRequest)
         assertNull(vm.state.value.process)
-        assertEquals(READ_MESSAGE, vm.state.value.message)
-        val banner = assertNotNull(vm.state.value.banner)
-        assertEquals(BannerAction.RETRY_DISCOVERY, banner.action)
-
-        api.onPending = { process() }
-        vm.retryDiscovery()
-        runCurrent()
-
-        assertEquals(process(), vm.state.value.process)
-        assertEquals(2, api.pendings)
+        assertTrue(api.processes.isEmpty())
+        assertTrue(vm.state.value.message.orEmpty().contains("Cuenta"))
+        vm.clearStartRejection()
+        assertNull(vm.state.value.message)
     }
 
     @Test
-    fun aPendingProcessHiddenByTheUserRemainsAvailableThroughTheBanner() = runTest(dispatcher) {
+    fun ownPendingRecoveredFromAccountClearsUncertainStart() = runTest(dispatcher) {
         val api = FakeApi()
-        api.onPending = { process() }
+        api.onStart = { throw uncertain(START_MESSAGE) }
         val vm = viewModel(api)
-        vm.discover()
+        vm.start(selection)
+        runCurrent()
+        assertEquals(REQUEST_ID, vm.state.value.startRequest?.requestId)
+
+        vm.present(process(state = "WAITING_FOR_RESULT"))
+        vm.dismiss()
+
+        assertEquals(REQUEST_ID, vm.state.value.process?.id)
+        assertNull(vm.state.value.startRequest)
+        assertTrue(vm.state.value.canStart)
+    }
+
+    @Test
+    fun retryRepostsTheSamePayloadAndOpensOnlyAfterSuccess() = runTest(dispatcher) {
+        val api = FakeApi()
+        api.onStart = { throw uncertain(START_MESSAGE) }
+        val vm = viewModel(api)
+        var opened = 0
+
+        vm.start(selection) { opened++ }
+        assertEquals(0, opened)
+        runCurrent()
+        assertEquals(0, opened)
+        assertFalse(vm.state.value.loading)
+        vm.clearStartRejection()
+        assertEquals(START_MESSAGE, vm.state.value.message)
+        assertEquals(api.starts.single(), vm.state.value.startRequest)
+        assertFalse(vm.start(selection.copy(startTime = "13:30:00")))
+
+        api.onStart = { process() }
+        vm.retryStart { opened++ }
+        runCurrent()
+
+        assertEquals(1, opened)
+        assertEquals(2, api.starts.size)
+        assertEquals(api.starts.first(), api.starts.last())
+        assertTrue(api.processes.isEmpty())
+        assertEquals(process(), vm.state.value.process)
+        assertNull(vm.state.value.startRequest)
+    }
+
+    @Test
+    fun aPendingProcessRemainsInStateAfterDismiss() = runTest(dispatcher) {
+        val api = FakeApi()
+        val vm = viewModel(api)
+        vm.present(process())
         runCurrent()
 
         vm.dismiss()
 
         assertEquals(process(), vm.state.value.process)
-        assertEquals(BannerAction.SHOW_PROCESS, vm.state.value.banner?.action)
         assertEquals(0, api.processes.size)
 
         vm.refresh()
         runCurrent()
         assertEquals(listOf(REQUEST_ID), api.processes)
-    }
-
-    @Test
-    fun dismissDiscardsFinalRejectedAndUnregisteredProcesses() = runTest(dispatcher) {
-        val api = FakeApi()
-        api.onPending = { process(state = "CONFIRMED") }
-        val vm = viewModel(api)
-        vm.discover()
-        runCurrent()
-        vm.dismiss()
-        assertEquals(ReservationUiState(), vm.state.value)
-
-        val rejectedApi = FakeApi()
-        rejectedApi.onStart = { throw rejected("No pudimos iniciar la reserva.") }
-        val rejectedVm = viewModel(rejectedApi)
-        rejectedVm.start(selection)
-        runCurrent()
-        rejectedVm.dismiss()
-        assertEquals(ReservationUiState(), rejectedVm.state.value)
-
-        val uncertainApi = FakeApi()
-        uncertainApi.onStart = { throw uncertain(START_MESSAGE) }
-        val uncertainVm = viewModel(uncertainApi)
-        uncertainVm.start(selection)
-        runCurrent()
-        uncertainVm.dismiss()
-        assertEquals(StartStatus.UNCERTAIN, uncertainVm.state.value.start)
     }
 
     @Test
@@ -423,7 +281,6 @@ class ReservationViewModelTest {
 
         assertEquals(reported, vm.state.value.process)
         assertTrue(api.processes.isEmpty())
-        assertEquals(0, api.pendings)
     }
 
     @Test
@@ -436,7 +293,7 @@ class ReservationViewModelTest {
         vm.start(selection)
         runCurrent()
         vm.dismiss()
-        assertEquals(StartStatus.SENDING, vm.state.value.start)
+        assertTrue(vm.state.value.loading)
 
         response.complete(process())
         runCurrent()
@@ -446,9 +303,8 @@ class ReservationViewModelTest {
     @Test
     fun aFailedRefreshKeepsTheLastReportedProcess() = runTest(dispatcher) {
         val api = FakeApi()
-        api.onPending = { process() }
         val vm = viewModel(api)
-        vm.discover()
+        vm.present(process())
         runCurrent()
 
         api.onProcess = { throw uncertain(READ_MESSAGE) }
@@ -464,11 +320,8 @@ class ReservationViewModelTest {
     @Test
     fun thePhoneRequirementAloneDoesNotEnableTheSubmission() = runTest(dispatcher) {
         val api = FakeApi()
-        api.onPending = {
-            process(state = "WAITING_FOR_PHONE", requiredField = "PHONE_NUMBER", canSubmitPhone = false)
-        }
         val vm = viewModel(api)
-        vm.discover()
+        vm.present(process(state = "WAITING_FOR_PHONE", requiredField = "PHONE_NUMBER", canSubmitPhone = false))
         runCurrent()
 
         val current = assertNotNull(vm.state.value.process)
@@ -484,11 +337,8 @@ class ReservationViewModelTest {
     @Test
     fun thePhoneFormOpensOnlyWhenTurnosEnablesTheSubmission() = runTest(dispatcher) {
         val api = FakeApi()
-        api.onPending = {
-            process(state = "WAITING_FOR_PHONE", requiredField = "PHONE_NUMBER", canSubmitPhone = true)
-        }
         val vm = viewModel(api)
-        vm.discover()
+        vm.present(process(state = "WAITING_FOR_PHONE", requiredField = "PHONE_NUMBER", canSubmitPhone = true))
         runCurrent()
 
         assertTrue(vm.state.value.canSubmitPhone)
@@ -499,14 +349,11 @@ class ReservationViewModelTest {
     @Test
     fun submittingThePhoneSendsItOnceNormalizedAndShowsTheReportedProcess() = runTest(dispatcher) {
         val api = FakeApi()
-        api.onPending = {
-            process(state = "WAITING_FOR_PHONE", requiredField = "PHONE_NUMBER", canSubmitPhone = true)
-        }
         api.onPhone = { _, _ ->
             process(state = "PHONE_QUEUED", requiredField = "PHONE_NUMBER", canSubmitPhone = false)
         }
         val vm = viewModel(api, PHONE_REQUEST_ID)
-        vm.discover()
+        vm.present(process(state = "WAITING_FOR_PHONE", requiredField = "PHONE_NUMBER", canSubmitPhone = true))
         runCurrent()
 
         vm.changePhone("+54 9 11 5555-1234")
@@ -529,13 +376,10 @@ class ReservationViewModelTest {
     @Test
     fun aSecondPhoneSubmitWhileTheRequestIsInFlightDoesNotSendAnotherOne() = runTest(dispatcher) {
         val api = FakeApi()
-        api.onPending = {
-            process(state = "WAITING_FOR_PHONE", requiredField = "PHONE_NUMBER", canSubmitPhone = true)
-        }
         val pending = CompletableDeferred<ReservationProcess>()
         api.onPhone = { _, _ -> pending.await() }
         val vm = viewModel(api, PHONE_REQUEST_ID)
-        vm.discover()
+        vm.present(process(state = "WAITING_FOR_PHONE", requiredField = "PHONE_NUMBER", canSubmitPhone = true))
         runCurrent()
         vm.changePhone(PHONE)
 
@@ -554,11 +398,8 @@ class ReservationViewModelTest {
     @Test
     fun anInvalidPhoneIsNotSentAndCanBeCorrected() = runTest(dispatcher) {
         val api = FakeApi()
-        api.onPending = {
-            process(state = "WAITING_FOR_PHONE", requiredField = "PHONE_NUMBER", canSubmitPhone = true)
-        }
         val vm = viewModel(api, PHONE_REQUEST_ID)
-        vm.discover()
+        vm.present(process(state = "WAITING_FOR_PHONE", requiredField = "PHONE_NUMBER", canSubmitPhone = true))
         runCurrent()
 
         vm.changePhone("12ab")
@@ -578,9 +419,6 @@ class ReservationViewModelTest {
     @Test
     fun aRejectedPhoneIsReconciledAndAllowsCorrection() = runTest(dispatcher) {
         val api = FakeApi()
-        api.onPending = {
-            process(state = "WAITING_FOR_PHONE", requiredField = "PHONE_NUMBER", canSubmitPhone = true)
-        }
         api.onPhone = { _, _ ->
             throw rejected("El plazo para enviar el teléfono venció.", processId = REQUEST_ID)
         }
@@ -588,14 +426,17 @@ class ReservationViewModelTest {
             process(state = "WAITING_FOR_PHONE", requiredField = "PHONE_NUMBER", canSubmitPhone = true)
         }
         val vm = viewModel(api, PHONE_REQUEST_ID, PHONE_REQUEST_ID_2)
-        vm.discover()
+        vm.present(process(state = "WAITING_FOR_PHONE", requiredField = "PHONE_NUMBER", canSubmitPhone = true))
         runCurrent()
         vm.changePhone(PHONE)
         vm.submitPhone()
         runCurrent()
 
-        assertEquals(listOf(REQUEST_ID), api.processes)
+        assertTrue(api.processes.isEmpty())
         assertEquals("El plazo para enviar el teléfono venció.", vm.state.value.phoneMessage)
+        vm.refresh()
+        runCurrent()
+        assertEquals(listOf(REQUEST_ID), api.processes)
         assertEquals(PhoneStatus.IDLE, vm.state.value.phone)
         assertTrue(vm.state.value.canSubmitPhone)
 
@@ -611,12 +452,9 @@ class ReservationViewModelTest {
     @Test
     fun anUncertainPhoneIsNotRepeatedUntilTheStateIsVerified() = runTest(dispatcher) {
         val api = FakeApi()
-        api.onPending = {
-            process(state = "WAITING_FOR_PHONE", requiredField = "PHONE_NUMBER", canSubmitPhone = true)
-        }
         api.onPhone = { _, _ -> throw uncertain(PHONE_UNCERTAIN_MESSAGE) }
         val vm = viewModel(api, PHONE_REQUEST_ID)
-        vm.discover()
+        vm.present(process(state = "WAITING_FOR_PHONE", requiredField = "PHONE_NUMBER", canSubmitPhone = true))
         runCurrent()
         vm.changePhone(PHONE)
         vm.submitPhone()
@@ -630,7 +468,7 @@ class ReservationViewModelTest {
         assertFalse(vm.state.value.canSubmitPhone)
 
         api.onProcess = { process(state = "PHONE_QUEUED", canSubmitPhone = false) }
-        vm.verifyPhone()
+        vm.refresh()
         runCurrent()
         assertEquals(listOf(REQUEST_ID), api.processes)
         assertEquals("PHONE_QUEUED", vm.state.value.process?.state)
@@ -641,12 +479,9 @@ class ReservationViewModelTest {
     @Test
     fun verifyingAnUnrecordedPhoneAllowsARetryWithANewRequestId() = runTest(dispatcher) {
         val api = FakeApi()
-        api.onPending = {
-            process(state = "WAITING_FOR_PHONE", requiredField = "PHONE_NUMBER", canSubmitPhone = true)
-        }
         api.onPhone = { _, _ -> throw uncertain(PHONE_UNCERTAIN_MESSAGE) }
         val vm = viewModel(api, PHONE_REQUEST_ID, PHONE_REQUEST_ID_2)
-        vm.discover()
+        vm.present(process(state = "WAITING_FOR_PHONE", requiredField = "PHONE_NUMBER", canSubmitPhone = true))
         runCurrent()
         vm.changePhone(PHONE)
         vm.submitPhone()
@@ -656,7 +491,7 @@ class ReservationViewModelTest {
         api.onProcess = {
             process(state = "WAITING_FOR_PHONE", requiredField = "PHONE_NUMBER", canSubmitPhone = true)
         }
-        vm.verifyPhone()
+        vm.refresh()
         runCurrent()
         assertTrue(vm.state.value.canSubmitPhone)
 
@@ -672,12 +507,9 @@ class ReservationViewModelTest {
     @Test
     fun aNotFoundPhoneBlocksResendingUntilTheStateIsVerified() = runTest(dispatcher) {
         val api = FakeApi()
-        api.onPending = {
-            process(state = "WAITING_FOR_PHONE", requiredField = "PHONE_NUMBER", canSubmitPhone = true)
-        }
         api.onPhone = { _, _ -> throw notFound() }
         val vm = viewModel(api, PHONE_REQUEST_ID, PHONE_REQUEST_ID_2)
-        vm.discover()
+        vm.present(process(state = "WAITING_FOR_PHONE", requiredField = "PHONE_NUMBER", canSubmitPhone = true))
         runCurrent()
         vm.changePhone(PHONE)
         vm.submitPhone()
@@ -694,7 +526,7 @@ class ReservationViewModelTest {
         api.onProcess = {
             process(state = "WAITING_FOR_PHONE", requiredField = "PHONE_NUMBER", canSubmitPhone = true)
         }
-        vm.verifyPhone()
+        vm.refresh()
         runCurrent()
         assertEquals(listOf(REQUEST_ID), api.processes)
         assertTrue(vm.state.value.canSubmitPhone)
@@ -712,18 +544,18 @@ class ReservationViewModelTest {
     @Test
     fun aRejectedPhoneWhoseReadFailsBlocksResendingUntilVerified() = runTest(dispatcher) {
         val api = FakeApi()
-        api.onPending = {
-            process(state = "WAITING_FOR_PHONE", requiredField = "PHONE_NUMBER", canSubmitPhone = true)
-        }
         api.onPhone = { _, _ ->
             throw rejected("El plazo para enviar el teléfono venció.", processId = REQUEST_ID)
         }
         api.onProcess = { throw uncertain(READ_MESSAGE) }
         val vm = viewModel(api, PHONE_REQUEST_ID, PHONE_REQUEST_ID_2)
-        vm.discover()
+        vm.present(process(state = "WAITING_FOR_PHONE", requiredField = "PHONE_NUMBER", canSubmitPhone = true))
         runCurrent()
         vm.changePhone(PHONE)
         vm.submitPhone()
+        runCurrent()
+
+        vm.refresh()
         runCurrent()
 
         // El rechazo no se confirma con el GET; el último estado ya puede estar vencido.
@@ -739,7 +571,7 @@ class ReservationViewModelTest {
             process(state = "WAITING_FOR_PHONE", requiredField = "PHONE_NUMBER", canSubmitPhone = true)
         }
         api.onPhone = { _, _ -> process(state = "PHONE_QUEUED", canSubmitPhone = false) }
-        vm.verifyPhone()
+        vm.refresh()
         runCurrent()
         assertTrue(vm.state.value.canSubmitPhone)
         vm.changePhone(PHONE)
@@ -752,13 +584,10 @@ class ReservationViewModelTest {
     @Test
     fun aLatePhoneResponseAfterResetDoesNotPublishState() = runTest(dispatcher) {
         val api = FakeApi()
-        api.onPending = {
-            process(state = "WAITING_FOR_PHONE", requiredField = "PHONE_NUMBER", canSubmitPhone = true)
-        }
         val response = CompletableDeferred<ReservationProcess>()
         api.onPhone = { _, _ -> response.await() }
         val vm = viewModel(api, PHONE_REQUEST_ID)
-        vm.discover()
+        vm.present(process(state = "WAITING_FOR_PHONE", requiredField = "PHONE_NUMBER", canSubmitPhone = true))
         runCurrent()
         vm.changePhone(PHONE)
         vm.submitPhone()
@@ -768,24 +597,6 @@ class ReservationViewModelTest {
         response.complete(process(state = "PHONE_QUEUED"))
         runCurrent()
         assertEquals(ReservationUiState(), vm.state.value)
-    }
-
-    @Test
-    fun aKnownProcessSupersedesAFailedDiscoveryInTheBanner() = runTest(dispatcher) {
-        val api = FakeApi()
-        api.onPending = { throw uncertain(READ_MESSAGE) }
-        val vm = viewModel(api)
-        vm.discover()
-        runCurrent()
-        assertEquals(BannerAction.RETRY_DISCOVERY, vm.state.value.banner?.action)
-
-        api.onStart = { process() }
-        vm.start(selection)
-        runCurrent()
-        vm.dismiss()
-
-        // El proceso conocido es más específico que el fallo inicial de descubrimiento.
-        assertEquals(BannerAction.SHOW_PROCESS, vm.state.value.banner?.action)
     }
 
     @Test
@@ -807,9 +618,8 @@ class ReservationViewModelTest {
     @Test
     fun aLateRefreshResponseAfterResetDoesNotPublishState() = runTest(dispatcher) {
         val api = FakeApi()
-        api.onPending = { process() }
         val vm = viewModel(api)
-        vm.discover()
+        vm.present(process())
         runCurrent()
 
         val response = CompletableDeferred<ReservationProcess>()
@@ -842,7 +652,7 @@ class ReservationViewModelTest {
 
         first.complete(process(state = "CONFIRMED"))
         runCurrent()
-        assertEquals(StartStatus.SENDING, vm.state.value.start)
+        assertTrue(vm.state.value.loading)
         assertNull(vm.state.value.process)
 
         second.complete(process(state = "HELD"))
@@ -863,11 +673,9 @@ class ReservationViewModelTest {
         val starts = mutableListOf<StartReservation>()
         val processes = mutableListOf<String>()
         val phoneSubmissions = mutableListOf<Pair<String, SubmitPhone>>()
-        var pendings = 0
 
         var onStart: suspend (StartReservation) -> ReservationProcess = { sampleProcess(it.requestId) }
         var onProcess: suspend (String) -> ReservationProcess = { sampleProcess(it) }
-        var onPending: suspend () -> ReservationProcess? = { null }
         var onPhone: suspend (String, SubmitPhone) -> ReservationProcess = { id, _ -> sampleProcess(id) }
 
         override suspend fun start(request: StartReservation): ReservationProcess {
@@ -878,11 +686,6 @@ class ReservationViewModelTest {
         override suspend fun process(processId: String): ReservationProcess {
             processes += processId
             return onProcess(processId)
-        }
-
-        override suspend fun pending(): ReservationProcess? {
-            pendings++
-            return onPending()
         }
 
         override suspend fun reservations(
@@ -926,6 +729,5 @@ class ReservationViewModelTest {
         const val READ_MESSAGE = "No pudimos actualizar el estado de tu solicitud."
         const val PHONE_UNCERTAIN_MESSAGE =
             "No pudimos confirmar si recibimos tu teléfono. El envío pudo haberse registrado."
-        const val ACTIVE_MESSAGE = "Ya tenés una solicitud de turno pendiente."
     }
 }

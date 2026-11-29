@@ -68,3 +68,23 @@ Cada RF tiene CA y validación en el PLAN; cada tarea referencia sus RF/CA y no 
 
 - `ReservationError` (12 valores) pasó a `ReservationFailure` (3 clasificaciones) con mensaje en la excepción. Se eliminaron `StartedReservation.replayed`, `ReservationCancellation`, `warningCode`, `phoneRequestId`, las etapas `Started/Idle/...` y los campos `visible`, `notice`, `error`, `retryable`, `isRefreshing`, `processId`, `discoveryFailure` y `discoveryRetryable`.
 - La visibilidad, el banner y la acción “Ver estado” viven en el cableado de navegación (`MainScreen`); `ReservationViewModel.dismiss()` solo decide qué estado se conserva. No cambian RF, CA ni contratos.
+
+### Ajuste del 2026-11-27
+
+El inicio incierto puede retomarse desde Buscar. El proceso confirmado como pendiente se retoma desde Cuenta. Verificación local mediante `./gradlew --offline :shared:testAndroidHostTest :androidApp:assembleDebug`. La interacción con las pantallas queda para comprobación en Android.
+
+### Verificación del ajuste de KMP (2026-11-27)
+
+`ReservationViewModelTest` verifica un inicio nuevo después de recibir tarde el cierre anterior y que el UUID de otro pendiente nunca se reutilice para iniciar. La suite host pasó con 168 pruebas. El APK debug compiló y lint quedó sin errores. El recorrido visual en Android queda pendiente.
+
+### Ajuste del 2026-11-28
+
+Disponibilidad conserva el pedido incierto y permite repetir el POST con su UUID original. Reserva se abre al recibir el proceso. Si Turnos informa otro pendiente, se retoma desde Cuenta.
+
+`ReservationViewModelTest` verifica el mismo cuerpo al reintentar, la apertura solo tras recibir el proceso y el aviso de Cuenta sin lectura automática. `./gradlew --offline :shared:testAndroidHostTest :androidApp:assembleDebug :androidApp:lintDebug` completó el build con 161 pruebas host sin fallos y lint sin errores. La navegación queda pendiente de verificación en Android.
+
+**Regresión del bloqueo local.** Una copia pendiente en Reserva puede quedar desactualizada después de consultar o cancelar desde Cuenta. La prueba `aCachedPendingProcessDoesNotBlockStartingAnotherReservation` verifica que el POST llegue a Turnos pese a esa copia. Se conserva el bloqueo mientras el inicio propio está en curso o sigue incierto. Pasaron 162 pruebas host, compilación debug y lint sin errores. Queda pendiente el recorrido en Android.
+
+**Regresión del 2026-11-28.** Abrir desde Cuenta el proceso cuyo UUID coincide con el inicio incierto permite descartar ese intento. Verificado por `ownPendingRecoveredFromAccountClearsUncertainStart`. La suite host pasó con 165 pruebas, el APK debug compiló y lint quedó sin errores.
+
+**Ajuste del 2026-11-28.** Un rechazo de inicio se descarta al abrir Disponibilidad o al tocar una fecha. `ReservationViewModelTest` comprueba que un intento incierto conserva el aviso y el UUID. En el emulador, con respuestas simuladas, se comprobó la limpieza del rechazo, la conservación del aviso incierto y la fecha correcta al reabrir la ficha después de usar Atrás o «Volver». Suite host con 165 pruebas sin fallos, APK debug y lint sin errores.

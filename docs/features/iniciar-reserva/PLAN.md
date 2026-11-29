@@ -23,17 +23,16 @@
 1. `AuthenticatedApiClient.post` replica las garantías del `get`: bearer, `ApiResponse` sin cuerpo imprimible y `401` que cierra la sesión. Un fallo de transporte se traduce en `SessionException(UNAVAILABLE)`.
 2. `ReservationsApi`/`KtorReservationsApi` encapsulan inicio, consulta y pendiente. `start` devuelve directamente el `ReservationProcess`; KMP no crea holds ni reproduce la máquina de estados de Turnos.
 3. `ReservationException` clasifica en `REJECTED`, `NOT_FOUND` o `UNCERTAIN` y conserva un mensaje presentable y el `processId` opcional. El mapeo de `code` queda en el cliente HTTP, que conoce el contrato.
-4. Un único `ReservationUiState` contiene el proceso, el estado del inicio (`StartStatus`), la selección, el `requestId`, la carga y un mensaje. La fase mostrada siempre proviene de Turnos.
-5. `ReservationViewModel.start` genera el `requestId` una vez y solo se acepta desde `IDLE` y sin proceso. `retryStart()` reutiliza la clave solo desde `NOT_REGISTERED`.
-6. Un error con `processId` se resuelve con `GET /api/reservation-processes/{processId}` y se presenta como proceso, con el rechazo como mensaje. Si ese `GET` falla, el estado queda `UNCERTAIN` y verificable: `ACTIVE_RESERVATION_PROCESS` no se convierte en rechazo definitivo.
-7. Ante incertidumbre, “Verificar estado” consulta por `requestId`. Solo `404` o `RESERVATION_PROCESS_NOT_FOUND` habilitan repetir la misma solicitud.
-8. `ProcessScreen` informa el envío, el rechazo, la incertidumbre y la fase recibida. No envía teléfono: solo avisa cuando Turnos lo requiere.
+4. `ReservationUiState` conserva el pedido completo de inicio mientras se envía o si queda incierto. Disponibilidad muestra progreso, errores y el botón de reintento.
+5. `ReservationViewModel.start` genera el UUID una vez. `retryStart` reenvía el mismo POST y deja a Turnos reconocer el intento.
+6. Un conflicto con otro pendiente remite a Cuenta.
+7. `ProcessScreen` presenta el proceso que Turnos devolvió. El teléfono y su seguimiento pertenecen a CU-07 y CU-08.
 
-**Navegación:** `App` conserva `processVisible` con `rememberSaveable` y abre el proceso cuando Turnos informa uno. Salir no cancela; `dismiss()` descarta solo un proceso final o un rechazo/no registrado, y conserva uno pendiente o incierto para el banner.
+**Navegación**. `MainScreen` abre Reserva tras recibir el proceso y solo si Disponibilidad sigue siendo el destino actual. «Volver» y Atrás usan el destino anterior.
 
 **Invalidación:** cada operación cancela el job anterior; `reset()` cancela el job y descarta el estado. Las pruebas cubren una respuesta tardía tras `reset` y una respuesta de una operación anterior. No se mantiene un token adicional.
 
-**Concurrencia de UI:** el botón se reemplaza por el proceso al iniciar y el ViewModel ignora otra llamada mientras `start != IDLE` o hay proceso. Es una guarda de presentación, no un reemplazo del control de Turnos.
+**Concurrencia de UI**. El ViewModel bloquea otro inicio mientras espera una respuesta o conserva un intento incierto. Turnos decide si existe otro pendiente, si el horario sigue disponible y si el inicio ya se registró con la misma clave. Una vista anterior del proceso no bloquea otro inicio.
 
 ## Componentes afectados
 
@@ -58,13 +57,11 @@
 
 ## Estado, operaciones y errores
 
-- `StartStatus`: `IDLE`, `SENDING`, `UNCERTAIN`, `NOT_REGISTERED` y `REJECTED`. Con un proceso conocido, `process` tiene prioridad sobre el estado del inicio.
-- `start(selection)` crea un estado nuevo con `requestId` y envía; `retryStart()` solo desde `NOT_REGISTERED`.
-- `verify()` consulta una incertidumbre; `refresh()` actualiza un proceso conocido; ambos usan `GET` y comparten la guarda `loading`.
-- `404` de verificación → `NOT_REGISTERED`; cualquier otro fallo de verificación mantiene `UNCERTAIN`.
+- `start` crea el pedido y `retryStart` reutiliza el pedido incierto. Un rechazo conocido libera el inicio.
+- `refresh` consulta únicamente procesos que Turnos ya informó.
 - Un fallo de `refresh` conserva el último proceso y muestra el mensaje.
 - Una respuesta tardía se descarta porque `reset()`/una operación nueva cancela el job anterior.
-- `dismiss()` descarta un proceso final o un rechazo/no registrado; no cancela ni abandona el proceso en Turnos.
+- `dismiss` descarta la vista de un proceso final y conserva el intento incierto si lo hay.
 
 ## Dependencias y configuración
 
@@ -79,10 +76,10 @@ No se agregan dependencias ni configuración. Se reutilizan Ktor, kotlinx.serial
 | CA-03 | `KtorReservationsApiTest`, `ReservationViewModelTest` | `202/200` y fases presentadas sin confirmación implícita. |
 | CA-04 | `KtorReservationsApiTest`, `ReservationViewModelTest` | `requestId` igual al `processId`; reintento con la misma clave. |
 | CA-05 | `KtorReservationsApiTest`, `ReservationViewModelTest` | `400/409` mapeados y sin segundo POST. |
-| CA-06 | `ReservationViewModelTest` | Error con `processId` dispara `GET` y muestra el proceso; si el `GET` falla, queda verificable. |
+| CA-06 | `ReservationViewModelTest` | Otro pendiente se remite a Cuenta sin leerlo automáticamente. |
 | CA-07 | `KtorReservationsApiTest`, `ReservationViewModelTest` | `503`, `5xx` y transporte producen `UNCERTAIN`. |
-| CA-08 | `ReservationViewModelTest` | `404` de verificación → `NOT_REGISTERED`; “Reintentar” conserva el `requestId`. |
-| CA-09 | `ReservationViewModelTest`; emulador | Salir conserva el proceso y el banner ofrece “Ver estado”. |
+| CA-08 | `ReservationViewModelTest` | Mismo cuerpo y UUID al reintentar. El ViewModel pide abrir Reserva después de recibir el proceso. |
+| CA-09 | `ReservationViewModelTest`; emulador | Salir conserva el pendiente. El regreso entre destinos se comprueba en Android. |
 | CA-10 | `ReservationViewModelTest`; emulador | `requiredField`/`canSubmitPhone` solo se anuncian. |
 
 **Comandos:** `./gradlew :shared:testAndroidHostTest`, `./gradlew :androidApp:assembleDebug :androidApp:lintDebug`, `./gradlew :androidApp:installDebug`.
@@ -98,5 +95,5 @@ No se agregan dependencias ni configuración. Se reutilizan Ktor, kotlinx.serial
 
 ## Riesgos y decisiones pendientes
 
-- **Riesgos:** un `503` no distingue por sí solo si Turnos alcanzó a registrar el proceso; por eso no se reintenta sin verificar. Un `processId` en un error ajeno se consulta solo con el JWT del usuario y un `404` no expone datos.
+- **Riesgo**. Un `503` no acredita si se registró el inicio. El reintento manual puede iniciar la reserva si el primer POST no llegó a registrarse. Mantiene el mismo UUID y el mismo cuerpo.
 - **Decisiones pendientes:** ninguna de comportamiento. El envío de teléfono y la cancelación pertenecen a CU-07 y CU-10.

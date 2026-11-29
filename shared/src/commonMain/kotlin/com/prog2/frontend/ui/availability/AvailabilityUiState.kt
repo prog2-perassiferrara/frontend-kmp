@@ -9,13 +9,11 @@ data class AvailabilityUiState(
     val professionalName: String = "",
     val categoryName: String = "",
     val date: String = "",
-    val dateError: String? = null,
     val times: List<String> = emptyList(),
     val selectedTime: String? = null,
     val isLoading: Boolean = false,
     val hasResult: Boolean = false,
     val error: String? = null,
-    val retryable: Boolean = false,
 ) {
     val isEmptyResult: Boolean get() = hasResult && error == null && times.isEmpty()
     val canConsult: Boolean get() = professionalId != null && !isLoading

@@ -107,7 +107,7 @@ class SearchViewModelTest {
     }
 
     @Test
-    fun invalidNameLengthOrDateShapeBlocksTheRequest() = runTest(dispatcher) {
+    fun invalidNameLengthBlocksTheRequest() = runTest(dispatcher) {
         val api = FakeCatalogApi()
         val vm = viewModel(api)
         vm.ensureLoaded()
@@ -120,12 +120,6 @@ class SearchViewModelTest {
         assertEquals(1, api.queries.size)
         assertNotNull(vm.state.value.nameError)
 
-        vm.changeName("Ana")
-        vm.changeAvailableOn("09/11/2026")
-        vm.search()
-        runCurrent()
-        assertEquals(1, api.queries.size)
-        assertNotNull(vm.state.value.availableOnError)
     }
 
     @Test
@@ -142,7 +136,7 @@ class SearchViewModelTest {
     }
 
     @Test
-    fun unavailableCopyIsAnErrorAndRetryRepeatsTheQuery() = runTest(dispatcher) {
+    fun unavailableCopyIsAnErrorAndSearchRepeatsTheQuery() = runTest(dispatcher) {
         val api = FakeCatalogApi()
         api.searchAnswer = { throw CatalogException(CatalogError.COPY_UNAVAILABLE) }
         val vm = viewModel(api)
@@ -150,12 +144,11 @@ class SearchViewModelTest {
         runCurrent()
 
         assertEquals(CatalogError.COPY_UNAVAILABLE.message, vm.state.value.error)
-        assertTrue(vm.state.value.retryable)
         assertFalse(vm.state.value.hasResult)
         assertFalse(vm.state.value.isEmptyResult)
 
         api.searchAnswer = { page(listOf(ana)) }
-        vm.retry()
+        vm.search()
         runCurrent()
 
         assertEquals(2, api.queries.size)
@@ -172,7 +165,6 @@ class SearchViewModelTest {
         runCurrent()
 
         assertEquals(CatalogError.INVALID_CRITERIA.message, vm.state.value.error)
-        assertFalse(vm.state.value.retryable)
     }
 
     @Test
@@ -193,6 +185,30 @@ class SearchViewModelTest {
         assertEquals(2, api.categoryCalls)
         assertFalse(vm.state.value.categoriesUnavailable)
         assertEquals(listOf(clinic), vm.state.value.categories)
+    }
+
+    @Test
+    fun searchAfterEditingFilterStartsFromFirstPage() = runTest(dispatcher) {
+        val api = FakeCatalogApi()
+        api.searchAnswer = { query ->
+            if (query.page == 2 && query.name == null) throw CatalogException(CatalogError.UNAVAILABLE)
+            page(listOf(ana), page = query.page, totalPages = 3)
+        }
+        val vm = viewModel(api)
+        vm.ensureLoaded()
+        runCurrent()
+        vm.nextPage()
+        runCurrent()
+        vm.nextPage()
+        runCurrent()
+        assertEquals(2, api.queries.last().page)
+
+        vm.changeName("Ana")
+        vm.search()
+        runCurrent()
+
+        assertEquals("Ana", api.queries.last().name)
+        assertEquals(0, api.queries.last().page)
     }
 
     @Test
@@ -261,52 +277,15 @@ class SearchViewModelTest {
     }
 
     @Test
-    fun selectingAProfessionalOpensAvailabilityAndBackKeepsTheSearchState() = runTest(dispatcher) {
-        val api = FakeCatalogApi()
-        api.searchAnswer = { query -> page(listOf(ana), page = query.page, totalPages = 3, totalElements = 60) }
-        val vm = viewModel(api)
-        vm.ensureLoaded()
-        runCurrent()
-        vm.changeName("Ana")
-        vm.changeCategory(1)
-        vm.search()
-        runCurrent()
-        vm.nextPage()
-        runCurrent()
-        assertEquals(1, vm.state.value.page)
-        val queriesBeforeSelection = api.queries.size
-
-        vm.select(ana)
-
-        assertEquals(ana, vm.state.value.selected)
-        assertEquals(listOf(ana), vm.state.value.results)
-        assertEquals("Ana", vm.state.value.name)
-        assertEquals(1L, vm.state.value.categoryId)
-        assertEquals(1, vm.state.value.page)
-        assertEquals(queriesBeforeSelection, api.queries.size)
-
-        vm.backToSearch()
-
-        assertNull(vm.state.value.selected)
-        assertEquals(listOf(ana), vm.state.value.results)
-        assertEquals("Ana", vm.state.value.name)
-        assertEquals(1L, vm.state.value.categoryId)
-        assertEquals(1, vm.state.value.page)
-        assertEquals(queriesBeforeSelection, api.queries.size)
-    }
-
-    @Test
-    fun resetAlsoDiscardsTheSelectedProfessional() = runTest(dispatcher) {
+    fun resetDiscardsTheSearchState() = runTest(dispatcher) {
         val api = FakeCatalogApi()
         api.searchAnswer = { page(listOf(ana)) }
         val vm = viewModel(api)
         vm.ensureLoaded()
         runCurrent()
-        vm.select(ana)
 
         vm.reset()
 
-        assertNull(vm.state.value.selected)
         assertEquals(SearchUiState(), vm.state.value)
     }
 
@@ -348,15 +327,21 @@ class SearchViewModelTest {
         vm.changeName("Ana")
         vm.changeCategory(1)
         vm.changeEnabled(true)
+        val queriesBeforeChoosingDate = api.queries.size
         vm.changeAvailableOn("2026-11-09")
+        runCurrent()
+        assertEquals(queriesBeforeChoosingDate, api.queries.size)
+
         vm.search()
         runCurrent()
         assertEquals("2026-11-09", api.queries.last().availableOn)
 
+        val queriesBeforeSearch = api.queries.size
         vm.changeAvailableOn("")
+        runCurrent()
+        assertEquals(queriesBeforeSearch, api.queries.size)
         assertEquals("", vm.state.value.availableOn)
         assertFalse(vm.state.value.canGoForward)
-        val queriesBeforeSearch = api.queries.size
         vm.nextPage()
         runCurrent()
         assertEquals(queriesBeforeSearch, api.queries.size)

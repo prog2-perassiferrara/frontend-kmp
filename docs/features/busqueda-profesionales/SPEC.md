@@ -10,7 +10,7 @@ Permitir que una persona autenticada encuentre profesionales sobre la copia loca
 
 ## Alcance
 
-- **RF-01 · Filtros:** ofrecer categoría (opciones de Catálogo), nombre (fragmento de nombre completo, máximo 100 caracteres), estado (todos, habilitados, deshabilitados) y disponibilidad (fecha opcional elegida con el calendario de la plataforma y enviada como `AAAA-MM-DD`). Los filtros se combinan con AND y los vacíos se omiten.
+- **RF-01 · Filtros:** ofrecer categoría (opciones de Catálogo), nombre (fragmento de nombre completo, máximo 100 caracteres), estado (todos, habilitados, deshabilitados) y disponibilidad (fecha opcional elegida desde hoy y enviada como `AAAA-MM-DD`). Los filtros se combinan con AND y los vacíos se omiten.
 - **RF-02 · Disponibilidad:** el filtro de fecha significa agenda habilitada para ese día de la semana; no promete horarios libres.
 - **RF-03 · Consulta:** `GET /api/catalog/professionals` con el JWT de usuario, página inicial 0 y tamaño 20. No se consulta cátedra, Redis ni Kafka, ni se ejecuta sincronización.
 - **RF-04 · Resultados:** mostrar nombre y apellido, categoría, habilitación del profesional y de su categoría, y totales. El orden lo define Catálogo (apellido, nombre, ID).
@@ -35,14 +35,14 @@ Permitir que una persona autenticada encuentre profesionales sobre la copia loca
 2. La persona ajusta filtros y elige “Buscar”; la app valida el formato local y consulta desde la página 0.
 3. Mientras espera se muestra el progreso y se deshabilitan las acciones.
 4. Con resultados se muestran los profesionales, los totales y la paginación; si la copia no es vigente, aparece el aviso.
-5. Sin coincidencias se informa un vacío válido. Ante un error se explica el problema y se ofrece “Reintentar”.
+5. Sin coincidencias se informa un vacío válido. Ante un error se explica el problema. El botón «Buscar» permite consultar de nuevo desde la primera página.
 
 ## Reglas y casos alternativos
 
-- Catálogo es la autoridad de filtros, orden, límites y formato de fecha; la app solo descarta nombre de más de 100 caracteres y fechas que no respetan `AAAA-MM-DD`.
+- Catálogo valida los filtros y define el orden. La app descarta nombres de más de 100 caracteres y genera fechas en formato ISO desde el selector.
 - El nombre se envía sin espacios exteriores y un nombre vacío omite el filtro.
 - El filtro de estado admite “Todos” (parámetro omitido), habilitados y deshabilitados.
-- La fecha de disponibilidad se muestra como `DD/MM/AAAA`, se envía como `AAAA-MM-DD` y puede quitarse. Cambiarla o quitarla invalida la paginación anterior hasta la próxima búsqueda; los demás filtros se conservan.
+- La fecha se elige en una fila de cuatro días y puede quitarse. Recorrer las fechas solo cambia los días visibles. Elegirla o quitarla conserva los otros filtros e invalida la paginación anterior. «Buscar» aplica el cambio.
 - Las categorías deshabilitadas se muestran en resultados y opciones; no se ocultan.
 - Una página posterior al final conserva los totales reales; la app solo navega entre páginas válidas.
 - El aviso de desactualización no convierte la búsqueda en un error ni impide paginar.
@@ -54,7 +54,7 @@ Permitir que una persona autenticada encuentre profesionales sobre la copia loca
 - **CA-03 · RF-06:** con `catalog.state != CURRENT` o `copyAvailable=false` se muestra el aviso; con `CURRENT` no aparece.
 - **CA-04 · RF-07:** un resultado vacío se informa como falta de coincidencias, sin error ni reintento.
 - **CA-05 · RF-07:** `503 CATALOG_COPY_UNAVAILABLE` y la indisponibilidad de Catálogo se informan como error, diferenciados del vacío.
-- **CA-06 · RF-07:** un fallo de transporte se informa y “Reintentar” repite la consulta vigente.
+- **CA-06 · RF-07:** un fallo de transporte se informa y «Buscar» consulta los filtros actuales desde la primera página.
 - **CA-07 · RF-09:** un 401 cierra la sesión con el comportamiento existente y al cerrar sesión se descartan filtros y resultados.
 - **CA-08 · RF-08:** las categorías pobladas por Catálogo se ofrecen en el filtro; un fallo de categorías no bloquea la búsqueda.
 - **CA-09 · RF-10, RF-11:** el área autenticada muestra la búsqueda y conserva filtros y resultados durante la rotación; no se agregan destinos futuros.

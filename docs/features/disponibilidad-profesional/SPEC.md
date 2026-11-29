@@ -11,7 +11,7 @@ Completar el recorrido de búsqueda: desde un profesional encontrado, consultar 
 ## Alcance
 
 - **RF-01 · Selección:** tocar un resultado de CU-04 abre la disponibilidad de ese profesional. La pantalla muestra su nombre y categoría y permite volver a la búsqueda.
-- **RF-02 · Fecha:** campo `AAAA-MM-DD` con validación local de forma. Se precarga con la fecha del filtro de búsqueda cuando ya respeta esa forma; vacío en caso contrario. El rango real lo valida Turnos.
+- **RF-02 · Fecha:** fila de cuatro días con «Anteriores» y «Más fechas». Al abrir, se consulta la fecha válida del filtro de búsqueda si es de hoy en adelante, o bien hoy en la zona de atención. Tocar un día consulta esa fecha. Navegar por las fechas solo cambia los días visibles.
 - **RF-03 · Consulta:** `GET /api/appointment-availability` con `professionalId` y `date`, usando el JWT de usuario y el cliente protegido existentes. No crea holds, procesos ni reservas, y no escribe datos.
 - **RF-04 · Resultados:** presentar los horarios devueltos en su orden, sin recalcular ni completar huecos. Se aceptan `HH:mm` y `HH:mm:ss` y se muestran como `HH:mm`.
 - **RF-05 · Estados:** mostrar carga, horarios, ausencia válida de horarios y error. La ausencia no es error; el error no se presenta como lista vacía.
@@ -31,19 +31,19 @@ Completar el recorrido de búsqueda: desde un profesional encontrado, consultar 
 ## Flujo de usuario
 
 1. En los resultados, la persona toca un profesional.
-2. La app muestra el profesional y el campo de fecha, precargado si la búsqueda ya tenía una fecha.
-3. Al consultar se muestra el progreso y se pide disponibilidad a Turnos.
+2. La app muestra el profesional y la fila de días. Consulta la fecha inicial.
+3. Al tocar otro día se muestra el progreso y se pide disponibilidad de ese día a Turnos.
 4. Con horarios se listan; sin horarios se informa que no hay disponibles para esa fecha.
 5. La persona puede marcar un horario; la app aclara que aún no está reservado.
-6. Ante un error se explica y, si es reintentable, se ofrece “Reintentar”.
+6. Ante un error se explica y, si es temporal, se indica que se puede volver a tocar el día.
 7. “Volver” regresa a la búsqueda con sus filtros y resultados intactos.
 
 ## Reglas y casos alternativos
 
 - La app no calcula huecos ni interpreta el filtro de agenda de Catálogo como disponibilidad real.
-- Una fecha que no cumple `AAAA-MM-DD` no se envía; el resto de los rechazos los decide Turnos.
+- El selector envía fechas de calendario en formato ISO. Turnos valida la fecha y la disponibilidad.
 - Un profesional deshabilitado o inexistente se informa y no se reintenta en bucle: corregir requiere volver a la búsqueda.
-- Cambiar la fecha mientras se espera una respuesta no muestra esa respuesta para la fecha nueva; la consulta debe repetirse.
+- Cambiar la fecha mientras se espera una respuesta cancela la consulta anterior y pide la nueva.
 - Consultar o marcar un horario no lo bloquea: otro usuario puede ocuparlo antes de iniciar la reserva (CU-06).
 
 ## Criterios de aceptación
@@ -52,7 +52,7 @@ Completar el recorrido de búsqueda: desde un profesional encontrado, consultar 
 - **CA-02 · RF-02, RF-03:** la consulta envía `professionalId` y `date` en formato ISO, con el JWT de usuario, sin crear holds ni procesos.
 - **CA-03 · RF-04:** los horarios se muestran en el orden recibido; `HH:mm:ss` y `HH:mm` se presentan como `HH:mm`.
 - **CA-04 · RF-05:** una respuesta con lista vacía se informa como ausencia de horarios, sin error.
-- **CA-05 · RF-05, RF-06:** un fallo de Turnos se informa como error y “Reintentar” repite la consulta vigente.
+- **CA-05 · RF-05, RF-06:** un fallo de Turnos se informa como error y volver a tocar el día repite la consulta.
 - **CA-06 · RF-06:** `400` y `404` invitan a corregir y no ofrecen reintento ciego; un `401` cierra la sesión con el comportamiento existente.
 - **CA-07 · RF-07:** una respuesta de una fecha o profesional anterior no reemplaza los resultados de la selección actual.
 - **CA-08 · RF-08, RF-09:** volver y rotar conservan filtros, página, resultados, selección, fecha y horario marcado; cerrar sesión los descarta.

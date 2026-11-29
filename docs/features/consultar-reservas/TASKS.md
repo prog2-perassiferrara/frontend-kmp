@@ -55,3 +55,5 @@ Cada RF tiene CA y validación en el PLAN; las tareas no agregan alcance. Sin de
 - **Regreso desde Cuenta:** si un proceso se abre desde la pestaña Cuenta, «Volver» hace `popBackStack()` y regresa allí; desde el flujo de búsqueda conserva el comportamiento anterior. Se reutiliza el `NavController` existente.
 - La navegación desde Cuenta hacia un proceso real no pudo observarse porque la cuenta de prueba no tenía un pendiente; queda cubierta por la lectura del código y por los estados ya verificados.
 - Sin cambios en `backend-turnos`, `backend-catalogo` ni en CU-01/CU-08.
+
+**Ajuste del 2026-11-28.** La acción «Actualizar» permite repetir la consulta del historial tras un error. Se retiró el botón que ejecutaba la misma acción.

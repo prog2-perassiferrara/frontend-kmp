@@ -37,24 +37,11 @@ class AvailabilityViewModel(private val availabilityApi: AvailabilityApi) : View
         )
     }
 
-    /**
-     * Edita la fecha y descarta los horarios anteriores: pertenecen a otra fecha y
-     * Turnos todavía no se pronunció sobre esta. Cancela la consulta en curso.
-     */
-    fun changeDate(value: String) {
-        requestJob?.cancel()
-        updateState {
-            it.copy(
-                date = value,
-                dateError = null,
-                times = emptyList(),
-                selectedTime = null,
-                hasResult = false,
-                isLoading = false,
-                error = null,
-                retryable = false,
-            )
-        }
+    /** Consulta el día tocado y descarta la consulta y la selección anteriores. */
+    fun selectDate(date: String) {
+        val current = state.value
+        if (current.isLoading && current.date == date) return
+        if (DATE_PATTERN.matches(date)) request(current.professionalId ?: return, date)
     }
 
     /**
@@ -67,23 +54,11 @@ class AvailabilityViewModel(private val availabilityApi: AvailabilityApi) : View
         updateState { it.copy(selectedTime = time) }
     }
 
-    /** Valida la forma de la fecha y consulta disponibilidad. */
+    /** Consulta al abrir disponibilidad o al volver de una solicitud de turno. */
     fun consult() {
         val current = state.value
         if (!current.canConsult) return
-        val date = current.date.trim()
-        if (!DATE_PATTERN.matches(date)) {
-            updateState { it.copy(dateError = "Elegí una fecha válida.") }
-            return
-        }
-        request(current.professionalId ?: return, date)
-    }
-
-    /** Repite la consulta vigente tras un fallo reintentable. */
-    fun retry() {
-        val current = state.value
-        if (!current.canConsult || current.error == null) return
-        request(current.professionalId ?: return, current.date.trim())
+        selectDate(current.date)
     }
 
     /** Descarta la selección y la consulta pendiente al volver o cerrar sesión. */
@@ -93,16 +68,15 @@ class AvailabilityViewModel(private val availabilityApi: AvailabilityApi) : View
     }
 
     private fun request(professionalId: Long, date: String) {
+        requestJob?.cancel()
         updateState {
             it.copy(
                 date = date,
                 isLoading = true,
-                dateError = null,
                 times = emptyList(),
                 selectedTime = null,
                 hasResult = false,
                 error = null,
-                retryable = false,
             )
         }
         requestJob = viewModelScope.launch {
@@ -114,16 +88,16 @@ class AvailabilityViewModel(private val availabilityApi: AvailabilityApi) : View
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: AvailabilityException) {
-                showFailure(failure.error.message, failure.error.retryable)
+                showFailure(failure.error.message)
             } catch (failure: SessionException) {
                 // El cliente protegido ya retiró la sesión si correspondía.
-                showFailure(failure.error.message, retryable = true)
+                showFailure(failure.error.message)
             }
         }
     }
 
-    private fun showFailure(message: String, retryable: Boolean) {
-        updateState { it.copy(isLoading = false, hasResult = false, error = message, retryable = retryable) }
+    private fun showFailure(message: String) {
+        updateState { it.copy(isLoading = false, hasResult = false, error = message) }
     }
 
     private fun updateState(transform: (AvailabilityUiState) -> AvailabilityUiState) {
