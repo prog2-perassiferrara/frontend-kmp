@@ -24,20 +24,15 @@ import androidx.compose.ui.unit.dp
 class RegistrationScreen {
     @Composable
     fun Content(
-        state: RegistrationUiState,
-        onLogin: (String) -> Unit,
-        onPassword: (String) -> Unit,
-        onFirstName: (String) -> Unit,
-        onLastName: (String) -> Unit,
-        onEmail: (String) -> Unit,
-        onSubmit: () -> Unit,
+        viewModel: RegistrationViewModel,
         onBackToLogin: () -> Unit,
     ) {
+        val state = viewModel.state.value
         val enabled = !state.isSubmitting && !state.accountCreated
         Text("Crear cuenta", style = MaterialTheme.typography.headlineSmall)
         OutlinedTextField(
             value = state.login,
-            onValueChange = onLogin,
+            onValueChange = viewModel::changeLogin,
             label = { Text("Usuario") },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
@@ -48,7 +43,7 @@ class RegistrationScreen {
         state.loginError?.let { FieldError(it) }
         OutlinedTextField(
             value = state.email,
-            onValueChange = onEmail,
+            onValueChange = viewModel::changeEmail,
             label = { Text("Correo") },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
@@ -63,7 +58,7 @@ class RegistrationScreen {
         state.emailError?.let { FieldError(it) }
         OutlinedTextField(
             value = state.firstName,
-            onValueChange = onFirstName,
+            onValueChange = viewModel::changeFirstName,
             label = { Text("Nombre") },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
@@ -74,7 +69,7 @@ class RegistrationScreen {
         state.firstNameError?.let { FieldError(it) }
         OutlinedTextField(
             value = state.lastName,
-            onValueChange = onLastName,
+            onValueChange = viewModel::changeLastName,
             label = { Text("Apellido") },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
@@ -85,7 +80,7 @@ class RegistrationScreen {
         state.lastNameError?.let { FieldError(it) }
         OutlinedTextField(
             value = state.password,
-            onValueChange = onPassword,
+            onValueChange = viewModel::changePassword,
             label = { Text("Contraseña") },
             modifier = Modifier.fillMaxWidth(),
             visualTransformation = PasswordVisualTransformation(),
@@ -93,7 +88,7 @@ class RegistrationScreen {
             enabled = enabled,
             isError = state.passwordError != null,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { if (enabled) onSubmit() }),
+            keyboardActions = KeyboardActions(onDone = { if (enabled) viewModel.submit() }),
         )
         state.passwordError?.let { FieldError(it) }
         state.formError?.let { FieldError(it) }
@@ -104,7 +99,7 @@ class RegistrationScreen {
             )
         }
         if (!state.accountCreated) {
-            Button(onClick = onSubmit, enabled = enabled, modifier = Modifier.fillMaxWidth()) {
+            Button(onClick = viewModel::submit, enabled = enabled, modifier = Modifier.fillMaxWidth()) {
                 Text(if (state.isSubmitting) "Creando cuenta…" else "Crear cuenta")
             }
             if (state.isSubmitting) CircularProgressIndicator()

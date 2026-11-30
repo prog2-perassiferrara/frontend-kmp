@@ -31,9 +31,8 @@ class AvailabilityScreen {
 
     @Composable
     fun Content(
-        state: AvailabilityUiState,
+        viewModel: AvailabilityViewModel,
         onDate: (String) -> Unit,
-        onTime: (String) -> Unit,
         onReserve: () -> Unit,
         canReserve: Boolean,
         startMessage: String?,
@@ -42,6 +41,7 @@ class AvailabilityScreen {
         onRetryStart: () -> Unit,
         onBack: () -> Unit,
     ) {
+        val state = viewModel.state.value
         val enabled = !state.isLoading
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -82,7 +82,7 @@ class AvailabilityScreen {
                     TimeRow(
                         time = time,
                         selected = state.selectedTime == time,
-                        onClick = { onTime(time) },
+                        onClick = { viewModel.selectTime(time) },
                     )
                     HorizontalDivider()
                 }

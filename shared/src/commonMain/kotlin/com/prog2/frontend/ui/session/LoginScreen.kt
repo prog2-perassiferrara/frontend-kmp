@@ -32,18 +32,15 @@ import com.prog2.frontend.session.SessionStatus
 class LoginScreen {
     @Composable
     fun Content(
-        state: SessionUiState,
-        onUsername: (String) -> Unit,
-        onPassword: (String) -> Unit,
-        onRememberMe: (Boolean) -> Unit,
-        onSubmit: () -> Unit,
+        viewModel: SessionViewModel,
         onRegister: () -> Unit,
     ) {
+        val state = viewModel.state.value
         val enabled = !state.isSubmitting
         Text("Iniciar sesión", style = MaterialTheme.typography.headlineSmall)
         OutlinedTextField(
             value = state.username,
-            onValueChange = onUsername,
+            onValueChange = viewModel::changeUsername,
             label = { Text("Usuario o correo") },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
@@ -54,7 +51,7 @@ class LoginScreen {
         state.usernameError?.let { FieldError(it) }
         OutlinedTextField(
             value = state.password,
-            onValueChange = onPassword,
+            onValueChange = viewModel::changePassword,
             label = { Text("Contraseña") },
             modifier = Modifier.fillMaxWidth(),
             visualTransformation = PasswordVisualTransformation(),
@@ -62,12 +59,12 @@ class LoginScreen {
             enabled = enabled,
             isError = state.passwordError != null,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { if (enabled) onSubmit() }),
+            keyboardActions = KeyboardActions(onDone = { if (enabled) viewModel.signIn() }),
         )
         state.passwordError?.let { FieldError(it) }
         Row(
             modifier = Modifier.fillMaxWidth()
-                .toggleable(state.rememberMe, enabled = enabled, role = Role.Checkbox, onValueChange = onRememberMe)
+                .toggleable(state.rememberMe, enabled = enabled, role = Role.Checkbox, onValueChange = viewModel::changeRememberMe)
                 .padding(vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -76,7 +73,7 @@ class LoginScreen {
         }
         Text("Recordarme amplía la sesión de 24 horas a 30 días.", style = MaterialTheme.typography.bodyMedium)
         (state.error ?: state.session.error)?.let { FieldError(it.message) }
-        Button(onClick = onSubmit, enabled = enabled, modifier = Modifier.fillMaxWidth()) {
+        Button(onClick = viewModel::signIn, enabled = enabled, modifier = Modifier.fillMaxWidth()) {
             Text(if (state.isSubmitting) "Iniciando sesión…" else "Iniciar sesión")
         }
         if (state.isSubmitting) CircularProgressIndicator()

@@ -88,17 +88,9 @@ class MainScreen {
                     modifier = Modifier.widthIn(max = 480.dp).fillMaxSize(),
                 ) {
                     composable(AppDestination.Search.route) {
-                        val search = searchViewModel.state.value
                         ScreenLayout {
                             searchScreen.Content(
-                                search,
-                                searchViewModel::changeName,
-                                searchViewModel::changeCategory,
-                                searchViewModel::changeEnabled,
-                                searchViewModel::changeAvailableOn,
-                                searchViewModel::search,
-                                searchViewModel::previousPage,
-                                searchViewModel::nextPage,
+                                viewModel = searchViewModel,
                                 onSelect = { professional ->
                                     reservationViewModel.clearStartRejection()
                                     availabilityViewModel.open(
@@ -110,12 +102,10 @@ class MainScreen {
                                         launchSingleTop = true
                                     }
                                 },
-                                searchViewModel::ensureLoaded,
                             )
                         }
                     }
                     composable(AppDestination.Reservations.route) {
-                        val myReservations = myReservationsViewModel.state.value
                         // Cada entrada a la pestaña relee la primera página; el
                         // `LaunchedEffect` depende del destino, no de recomposiciones.
                         LaunchedEffect(Unit) {
@@ -123,26 +113,18 @@ class MainScreen {
                         }
                         ScreenLayout {
                             myReservationsScreen.Content(
-                                myReservations,
-                                onRefresh = myReservationsViewModel::refresh,
-                                onPrevious = myReservationsViewModel::previous,
-                                onNext = myReservationsViewModel::next,
+                                viewModel = myReservationsViewModel,
                                 onOpenProcess = { process ->
                                     reservationViewModel.present(process)
                                     navController.navigate(PROCESS_ROUTE) {
                                         launchSingleTop = true
                                     }
                                 },
-                                onOpenCancellation = myReservationsViewModel::openCancellation,
-                                onDismissCancellation = myReservationsViewModel::dismissCancellation,
-                                onConfirmCancellation = myReservationsViewModel::confirmCancellation,
-                                onVerifyCancellation = myReservationsViewModel::verifyCancellation,
                                 onSignOut = onSignOut,
                             )
                         }
                     }
                     composable(AVAILABILITY_ROUTE) { entry ->
-                        val availability = availabilityViewModel.state.value
                         val reservation = reservationViewModel.state.value
                         val starting = reservation.startRequest != null && reservation.loading
                         val goBack: () -> Unit = {
@@ -157,12 +139,11 @@ class MainScreen {
                         }
                         ScreenLayout {
                             availabilityScreen.Content(
-                                availability,
-                                { date ->
+                                viewModel = availabilityViewModel,
+                                onDate = { date ->
                                     reservationViewModel.clearStartRejection()
                                     availabilityViewModel.selectDate(date)
                                 },
-                                availabilityViewModel::selectTime,
                                 onReserve = {
                                     val current = availabilityViewModel.state.value
                                     val professionalId = current.professionalId
@@ -190,7 +171,6 @@ class MainScreen {
                         }
                     }
                     composable(PROCESS_ROUTE) {
-                        val reservation = reservationViewModel.state.value
                         val goBack: () -> Unit = {
                             reservationViewModel.dismiss()
                             navController.popBackStack()
@@ -201,10 +181,7 @@ class MainScreen {
                         BackHandler(onBack = goBack)
                         ScreenLayout {
                             processScreen.Content(
-                                reservation,
-                                reservationViewModel::refresh,
-                                reservationViewModel::changePhone,
-                                reservationViewModel::submitPhone,
+                                viewModel = reservationViewModel,
                                 onBack = goBack,
                             )
                         }

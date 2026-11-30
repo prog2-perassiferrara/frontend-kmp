@@ -27,22 +27,16 @@ import com.prog2.frontend.reservation.data.ReservationProcess
 class MyReservationsScreen {
     @Composable
     fun Content(
-        state: MyReservationsUiState,
-        onRefresh: () -> Unit,
-        onPrevious: () -> Unit,
-        onNext: () -> Unit,
+        viewModel: MyReservationsViewModel,
         onOpenProcess: (ReservationProcess) -> Unit,
-        onOpenCancellation: (ReservationProcess) -> Unit,
-        onDismissCancellation: () -> Unit,
-        onConfirmCancellation: () -> Unit,
-        onVerifyCancellation: (String) -> Unit,
         onSignOut: () -> Unit,
     ) {
+        val state = viewModel.state.value
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text("Mis reservas", style = MaterialTheme.typography.headlineSmall)
             Row {
                 TextButton(
-                    onClick = onRefresh,
+                    onClick = viewModel::refresh,
                     enabled = !state.loading && state.cancellingId == null,
                 ) { Text(if (state.loading) "Actualizando…" else "Actualizar") }
                 TextButton(onClick = onSignOut) { Text("Cerrar sesión") }
@@ -62,18 +56,18 @@ class MyReservationsScreen {
             Text("No hay reservas en el historial.", style = MaterialTheme.typography.bodyMedium)
         }
         state.reservations.forEach { reservation ->
-            ReservationRow(reservation, state, onOpenCancellation, onVerifyCancellation)
+            ReservationRow(reservation, state, viewModel::openCancellation, viewModel::verifyCancellation)
             HorizontalDivider()
         }
         PageControls(
                 state.page, state.totalPages, state.totalElements,
                 if (state.totalElements == 1L) "reserva" else "reservas",
-                state.canGoBack, state.canGoForward, onPrevious, onNext,
+                state.canGoBack, state.canGoForward, viewModel::previous, viewModel::next,
             )
 
         state.cancelTarget?.let { target ->
             AlertDialog(
-                onDismissRequest = onDismissCancellation,
+                onDismissRequest = viewModel::dismissCancellation,
                 title = { Text("Cancelar reserva") },
                 text = {
                     Text(
@@ -82,10 +76,10 @@ class MyReservationsScreen {
                     )
                 },
                 confirmButton = {
-                    TextButton(onClick = onConfirmCancellation) { Text("Confirmar cancelación") }
+                    TextButton(onClick = viewModel::confirmCancellation) { Text("Confirmar cancelación") }
                 },
                 dismissButton = {
-                    TextButton(onClick = onDismissCancellation) { Text("Volver") }
+                    TextButton(onClick = viewModel::dismissCancellation) { Text("Volver") }
                 },
             )
         }

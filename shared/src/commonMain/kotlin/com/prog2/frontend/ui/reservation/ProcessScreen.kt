@@ -28,12 +28,10 @@ import androidx.compose.ui.text.input.KeyboardType
 class ProcessScreen {
     @Composable
     fun Content(
-        state: ReservationUiState,
-        onRefresh: () -> Unit,
-        onPhoneChange: (String) -> Unit,
-        onSubmitPhone: () -> Unit,
+        viewModel: ReservationViewModel,
         onBack: () -> Unit,
     ) {
+        val state = viewModel.state.value
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text("Reserva", style = MaterialTheme.typography.headlineSmall)
             TextButton(onClick = onBack) { Text("Volver") }
@@ -54,14 +52,14 @@ class ProcessScreen {
         processReason(process.reasonCode)?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
         expirationNotice(process)?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
         if (state.phone == PhoneStatus.IDLE && process.canSubmitPhone) {
-            PhoneForm(state, onPhoneChange, onSubmitPhone)
+            PhoneForm(state, viewModel::changePhone, viewModel::submitPhone)
         }
         if (state.phone != PhoneStatus.IDLE) state.phoneMessage?.let { Message(it) }
         state.message?.let { Message(it) }
         if (state.loading) CircularProgressIndicator()
 
         if (!process.isFinal) {
-            Button(onClick = onRefresh, enabled = !state.loading, modifier = Modifier.fillMaxWidth()) {
+            Button(onClick = viewModel::refresh, enabled = !state.loading, modifier = Modifier.fillMaxWidth()) {
                 Text(if (state.loading && state.phone != PhoneStatus.SENDING) "Actualizando…" else "Actualizar estado")
             }
         }
