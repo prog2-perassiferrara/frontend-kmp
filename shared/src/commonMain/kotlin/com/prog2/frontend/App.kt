@@ -112,13 +112,7 @@ class App(
                     SessionStatus.SIGNED_OUT -> AuthLayout {
                         if (showRegistration) {
                             registrationScreen.Content(
-                                registrationViewModel.state.value,
-                                registrationViewModel::changeLogin,
-                                registrationViewModel::changePassword,
-                                registrationViewModel::changeFirstName,
-                                registrationViewModel::changeLastName,
-                                registrationViewModel::changeEmail,
-                                registrationViewModel::submit,
+                                viewModel = registrationViewModel,
                                 onBackToLogin = {
                                     registrationViewModel.reset()
                                     showRegistration = false
@@ -126,8 +120,7 @@ class App(
                             )
                         } else {
                             loginScreen.Content(
-                                state, sessionViewModel::changeUsername, sessionViewModel::changePassword,
-                                sessionViewModel::changeRememberMe, sessionViewModel::signIn,
+                                viewModel = sessionViewModel,
                                 onRegister = {
                                     registrationViewModel.reset()
                                     showRegistration = true

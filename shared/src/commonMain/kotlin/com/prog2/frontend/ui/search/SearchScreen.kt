@@ -45,25 +45,18 @@ class SearchScreen {
 
     @Composable
     fun Content(
-        state: SearchUiState,
-        onName: (String) -> Unit,
-        onCategory: (Long?) -> Unit,
-        onEnabled: (Boolean?) -> Unit,
-        onAvailableOn: (String) -> Unit,
-        onSearch: () -> Unit,
-        onPrevious: () -> Unit,
-        onNext: () -> Unit,
+        viewModel: SearchViewModel,
         onSelect: (Professional) -> Unit,
-        onLoad: () -> Unit,
     ) {
-        LaunchedEffect(Unit) { onLoad() }
+        val state = viewModel.state.value
+        LaunchedEffect(Unit) { viewModel.ensureLoaded() }
         val enabled = !state.isSearching
 
         Text("Buscar profesionales", style = MaterialTheme.typography.headlineSmall)
 
         OutlinedTextField(
             value = state.name,
-            onValueChange = onName,
+            onValueChange = viewModel::changeName,
             label = { Text("Nombre o apellido") },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
@@ -74,8 +67,8 @@ class SearchScreen {
         state.nameError?.let { FieldError(it) }
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(Modifier.weight(1f)) { CategoryFilter(state, enabled, onCategory) }
-            Box(Modifier.weight(1f)) { EnabledFilter(state.enabled, enabled, onEnabled) }
+            Box(Modifier.weight(1f)) { CategoryFilter(state, enabled, viewModel::changeCategory) }
+            Box(Modifier.weight(1f)) { EnabledFilter(state.enabled, enabled, viewModel::changeEnabled) }
         }
         if (state.categoriesUnavailable) {
             FieldError("No se pudieron cargar las categorías; la búsqueda sigue disponible.")
@@ -83,17 +76,17 @@ class SearchScreen {
 
         dateSelector.Content(
             date = state.availableOn,
-            onDate = onAvailableOn,
+            onDate = viewModel::changeAvailableOn,
             label = "Fecha opcional",
             enabled = enabled,
-            onClear = { onAvailableOn("") },
+            onClear = { viewModel.changeAvailableOn("") },
         )
         Text(
             "Filtra por día de atención. Los horarios libres se ven en la ficha.",
             style = MaterialTheme.typography.bodyMedium,
         )
 
-        Button(onClick = onSearch, enabled = enabled, modifier = Modifier.fillMaxWidth()) {
+        Button(onClick = viewModel::search, enabled = enabled, modifier = Modifier.fillMaxWidth()) {
             Text(if (state.isSearching) "Buscando…" else "Buscar")
         }
         if (state.isSearching) CircularProgressIndicator()
@@ -121,7 +114,7 @@ class SearchScreen {
             PageControls(
                 state.page, state.totalPages, state.totalElements,
                 if (state.totalElements == 1L) "resultado" else "resultados",
-                enabled && state.canGoBack, enabled && state.canGoForward, onPrevious, onNext,
+                enabled && state.canGoBack, enabled && state.canGoForward, viewModel::previousPage, viewModel::nextPage,
             )
         }
     }
