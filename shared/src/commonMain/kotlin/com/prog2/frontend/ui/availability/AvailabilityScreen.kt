@@ -27,6 +27,7 @@ import com.prog2.frontend.ui.components.displayDate
  * Permite marcar un horario, pero no reserva ni retiene el horario.
  */
 class AvailabilityScreen {
+    private val fieldError = FieldError()
     private val dateSelector = DateSelector()
 
     @Composable
@@ -63,10 +64,10 @@ class AvailabilityScreen {
         }
 
         state.error?.let {
-            FieldError(it)
+            fieldError.Content(it)
         }
 
-        startMessage?.let { FieldError(it) }
+        startMessage?.let { fieldError.Content(it) }
         if (starting) CircularProgressIndicator()
         if (retryLabel != null && !starting) {
             Button(onClick = onRetryStart) { Text(retryLabel) }

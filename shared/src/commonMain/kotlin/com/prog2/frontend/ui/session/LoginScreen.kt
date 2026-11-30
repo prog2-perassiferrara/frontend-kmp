@@ -30,6 +30,8 @@ import com.prog2.frontend.session.SessionStatus
 
 /** Presenta el formulario recibido; toda validación y operación pertenece al ViewModel. */
 class LoginScreen {
+    private val fieldError = FieldError()
+
     @Composable
     fun Content(
         viewModel: SessionViewModel,
@@ -48,7 +50,7 @@ class LoginScreen {
             isError = state.usernameError != null,
             keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Next),
         )
-        state.usernameError?.let { FieldError(it) }
+        state.usernameError?.let { fieldError.Content(it) }
         OutlinedTextField(
             value = state.password,
             onValueChange = viewModel::changePassword,
@@ -61,7 +63,7 @@ class LoginScreen {
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { if (enabled) viewModel.signIn() }),
         )
-        state.passwordError?.let { FieldError(it) }
+        state.passwordError?.let { fieldError.Content(it) }
         Row(
             modifier = Modifier.fillMaxWidth()
                 .toggleable(state.rememberMe, enabled = enabled, role = Role.Checkbox, onValueChange = viewModel::changeRememberMe)
@@ -72,7 +74,7 @@ class LoginScreen {
             Text("Recordarme", modifier = Modifier.padding(start = 8.dp))
         }
         Text("Recordarme amplía la sesión de 24 horas a 30 días.", style = MaterialTheme.typography.bodyMedium)
-        (state.error ?: state.session.error)?.let { FieldError(it.message) }
+        (state.error ?: state.session.error)?.let { fieldError.Content(it.message) }
         Button(onClick = viewModel::signIn, enabled = enabled, modifier = Modifier.fillMaxWidth()) {
             Text(if (state.isSubmitting) "Iniciando sesión…" else "Iniciar sesión")
         }

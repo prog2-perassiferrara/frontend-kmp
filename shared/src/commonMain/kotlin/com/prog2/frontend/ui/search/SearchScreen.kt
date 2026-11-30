@@ -41,6 +41,8 @@ import com.prog2.frontend.ui.components.PageControls
  * conservación de estado y consulta pertenece al ViewModel.
  */
 class SearchScreen {
+    private val fieldError = FieldError()
+    private val pageControls = PageControls()
     private val dateSelector = DateSelector()
 
     @Composable
@@ -64,14 +66,14 @@ class SearchScreen {
             isError = state.nameError != null,
             keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Next),
         )
-        state.nameError?.let { FieldError(it) }
+        state.nameError?.let { fieldError.Content(it) }
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(Modifier.weight(1f)) { CategoryFilter(state, enabled, viewModel::changeCategory) }
             Box(Modifier.weight(1f)) { EnabledFilter(state.enabled, enabled, viewModel::changeEnabled) }
         }
         if (state.categoriesUnavailable) {
-            FieldError("No se pudieron cargar las categorías; la búsqueda sigue disponible.")
+            fieldError.Content("No se pudieron cargar las categorías; la búsqueda sigue disponible.")
         }
 
         dateSelector.Content(
@@ -92,7 +94,7 @@ class SearchScreen {
         if (state.isSearching) CircularProgressIndicator()
 
         state.error?.let {
-            FieldError(it)
+            fieldError.Content(it)
         }
 
         if (state.hasResult) {
@@ -111,7 +113,7 @@ class SearchScreen {
                 ProfessionalRow(professional, enabled, onSelect)
                 HorizontalDivider()
             }
-            PageControls(
+            pageControls.Content(
                 state.page, state.totalPages, state.totalElements,
                 if (state.totalElements == 1L) "resultado" else "resultados",
                 enabled && state.canGoBack, enabled && state.canGoForward, viewModel::previousPage, viewModel::nextPage,

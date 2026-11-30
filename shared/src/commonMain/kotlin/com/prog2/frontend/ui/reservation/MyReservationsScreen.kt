@@ -25,6 +25,8 @@ import com.prog2.frontend.reservation.data.ReservationProcess
  * paginación. La cancelación solo se envía desde el diálogo de confirmación.
  */
 class MyReservationsScreen {
+    private val pageControls = PageControls()
+
     @Composable
     fun Content(
         viewModel: MyReservationsViewModel,
@@ -59,7 +61,7 @@ class MyReservationsScreen {
             ReservationRow(reservation, state, viewModel::openCancellation, viewModel::verifyCancellation)
             HorizontalDivider()
         }
-        PageControls(
+        pageControls.Content(
                 state.page, state.totalPages, state.totalElements,
                 if (state.totalElements == 1L) "reserva" else "reservas",
                 state.canGoBack, state.canGoForward, viewModel::previous, viewModel::next,
