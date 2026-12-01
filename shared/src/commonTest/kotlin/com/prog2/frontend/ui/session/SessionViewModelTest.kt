@@ -7,7 +7,6 @@ import com.prog2.frontend.session.SessionManager
 import com.prog2.frontend.session.SessionStatus
 import com.prog2.frontend.session.TestAuthApi
 import com.prog2.frontend.session.TestClock
-import com.prog2.frontend.session.testToken
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -23,6 +22,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import com.prog2.frontend.session.TestTokens.testToken
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SessionViewModelTest {

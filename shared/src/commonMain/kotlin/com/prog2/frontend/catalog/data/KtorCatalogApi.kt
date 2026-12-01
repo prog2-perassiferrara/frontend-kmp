@@ -4,10 +4,10 @@ import com.prog2.frontend.catalog.CatalogError
 import com.prog2.frontend.catalog.CatalogException
 import com.prog2.frontend.network.ApiResponse
 import com.prog2.frontend.network.apiJson
-import com.prog2.frontend.network.withApiFallback
 import com.prog2.frontend.network.AuthenticatedApiClient
 import com.prog2.frontend.network.Backend
 import kotlinx.serialization.Serializable
+import com.prog2.frontend.network.ApiJson.withApiFallback
 
 /**
  * Consume las dos consultas de CU-04 con el cliente autenticado existente.

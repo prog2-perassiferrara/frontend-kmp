@@ -14,7 +14,6 @@ import com.prog2.frontend.session.SessionManager
 import com.prog2.frontend.session.SessionStatus
 import com.prog2.frontend.session.TestAuthApi
 import com.prog2.frontend.session.TestClock
-import com.prog2.frontend.session.testToken
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.toByteArray
@@ -33,6 +32,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import com.prog2.frontend.session.TestTokens.testToken
 
 class KtorReservationsApiTest {
     private val configuration = ApiConfiguration("https://turnos.test", "https://catalog.test")
@@ -125,7 +125,8 @@ class KtorReservationsApiTest {
             Case(409, """{"code":"HOLD_EXPIRED"}""", ReservationFailure.REJECTED, null),
             Case(409, """{"code":"CONFIRMATION_REJECTED"}""", ReservationFailure.REJECTED, null),
             Case(403, """{"code":"ACCESS_DENIED"}""", ReservationFailure.REJECTED, null),
-            Case(503, """{"code":"CATALOG_UNAVAILABLE"}""", ReservationFailure.UNCERTAIN, null),
+            Case(503, """{"code":"CATALOG_UNAVAILABLE"}""", ReservationFailure.REJECTED, null),
+            Case(503, """{"code":"OCCUPANCIES_UNAVAILABLE"}""", ReservationFailure.REJECTED, null),
             Case(503, """{"code":"HOLD_CREATION_UNCERTAIN","processId":"$processId"}""",
                 ReservationFailure.UNCERTAIN, processId),
             Case(500, """{"code":"INTERNAL_ERROR"}""", ReservationFailure.UNCERTAIN, null),
@@ -214,7 +215,6 @@ class KtorReservationsApiTest {
                 ),
                 process,
             )
-            assertTrue(process.phoneRequired)
             assertFalse(process.isFinal)
             assertEquals(1, requests)
         } finally {
@@ -323,7 +323,7 @@ class KtorReservationsApiTest {
                      "startTime":"09:00:00","state":"CONFIRMED","expiresAt":"2026-11-10T15:30:00Z",
                      "reasonCode":null,"requiredField":null,"canSubmitPhone":false,
                      "professionalFirstName":"Ana","professionalLastName":"Torres",
-                     "cancellation":{"status":"PENDING","canRetry":false}}
+                     "cancellation":null}
                 ],"page":1,"size":10,"totalElements":12,"totalPages":2}}""",
                 HttpStatusCode.OK,
                 headersOf(HttpHeaders.ContentType, "application/json"),
@@ -336,8 +336,8 @@ class KtorReservationsApiTest {
             assertEquals(2, page.content.size)
             assertEquals("CANCELLED", page.content[0].state)
             assertEquals("Ana Torres", page.content[1].professionalName)
-            assertTrue(page.content[1].cancellationPending)
-            assertFalse(page.content[1].canRequestCancellation)
+            assertTrue(page.content[1].canRequestCancellation)
+            assertFalse(page.content[0].canRequestCancellation)
             assertEquals(1, page.page)
             assertEquals(10, page.size)
             assertEquals(12L, page.totalElements)
@@ -440,38 +440,32 @@ class KtorReservationsApiTest {
     }
 
     @Test
-    fun cancelSendsNoBodyAndAcceptsBothSuccessCodes() = runTest {
-        val cancelled = """{"processId":"$processId","professionalId":201,"date":"2026-11-09",
-            "startTime":"12:30:00","state":"CANCELLED","expiresAt":"2026-11-09T15:30:00Z",
-            "reasonCode":null,"requiredField":null,"canSubmitPhone":false,
-            "professionalFirstName":"Ana","professionalLastName":"Torres","cancellation":null}"""
-        val pending = """{"processId":"$processId","professionalId":201,"date":"2026-11-09",
-            "startTime":"12:30:00","state":"CONFIRMED","expiresAt":"2026-11-09T15:30:00Z",
-            "reasonCode":null,"requiredField":null,"canSubmitPhone":false,
-            "professionalFirstName":"Ana","professionalLastName":"Torres",
-            "cancellation":{"status":"PENDING","canRetry":false}}"""
-        for ((status, body) in listOf(HttpStatusCode.OK to cancelled, HttpStatusCode.Accepted to pending)) {
-            val manager = manager()
-            manager.signIn("patient", "secret", false)
-            var requests = 0
-            val client = ApiHttpClient().create(MockEngine { http ->
-                requests++
-                assertEquals(HttpMethod.Post, http.method)
-                assertEquals("/api/reservation-processes/$processId/cancel", http.url.encodedPath)
-                assertEquals("Bearer ${testToken()}", http.headers[HttpHeaders.Authorization])
-                assertTrue(http.body.toByteArray().isEmpty())
-                respond(body, status, headersOf(HttpHeaders.ContentType, "application/json"))
-            })
-            try {
-                val process = KtorReservationsApi(AuthenticatedApiClient(client, configuration, manager))
-                    .cancel(processId)
-                assertEquals(processId, process.id)
-                assertEquals(status == HttpStatusCode.OK, process.state == "CANCELLED")
-                assertEquals(status == HttpStatusCode.Accepted, process.cancellationPending)
-                assertEquals(1, requests)
-            } finally {
-                client.close()
-            }
+    fun cancelSendsNoBodyAndReturnsTheCancelledReservation() = runTest {
+        val manager = manager()
+        manager.signIn("patient", "secret", false)
+        var requests = 0
+        val client = ApiHttpClient().create(MockEngine { http ->
+            requests++
+            assertEquals(HttpMethod.Post, http.method)
+            assertEquals("/api/reservation-processes/$processId/cancel", http.url.encodedPath)
+            assertEquals("Bearer ${testToken()}", http.headers[HttpHeaders.Authorization])
+            assertTrue(http.body.toByteArray().isEmpty())
+            respond(
+                """{"processId":"$processId","professionalId":201,"date":"2026-11-09",
+                    "startTime":"12:30:00","state":"CANCELLED","expiresAt":"2026-11-09T15:30:00Z",
+                    "reasonCode":null,"requiredField":null,"canSubmitPhone":false,
+                    "professionalFirstName":"Ana","professionalLastName":"Torres","cancellation":null}""",
+                HttpStatusCode.OK,
+                headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+        })
+        try {
+            val process = KtorReservationsApi(AuthenticatedApiClient(client, configuration, manager)).cancel(processId)
+            assertEquals(processId, process.id)
+            assertEquals("CANCELLED", process.state)
+            assertEquals(1, requests)
+        } finally {
+            client.close()
         }
     }
 

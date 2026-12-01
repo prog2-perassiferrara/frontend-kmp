@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.prog2.frontend.ui.components.DatePresentation.displayDate
 
 /** Presenta días consecutivos. Cada pantalla decide cómo aplicar la selección. */
 internal class DateSelector {
@@ -34,7 +35,7 @@ internal class DateSelector {
         onClear: (() -> Unit)? = null,
     ) {
         var firstDay by rememberSaveable { mutableStateOf(date) }
-        val days = remember(firstDay) { availabilityDays(firstDay) }
+        val days = remember(firstDay) { attentionDates.availabilityDays(firstDay) }
         val first = days.first()
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(
@@ -74,12 +75,12 @@ internal class DateSelector {
             }
             Row(Modifier.fillMaxWidth()) {
                 if (first.label != "Hoy") {
-                    TextButton(onClick = { firstDay = availabilityDays(first.date, -days.size).first().date }) {
+                    TextButton(onClick = { firstDay = attentionDates.availabilityDays(first.date, -days.size).first().date }) {
                         Text("‹ Anteriores")
                     }
                 }
                 Spacer(Modifier.weight(1f))
-                TextButton(onClick = { firstDay = availabilityDays(first.date, days.size).first().date }) {
+                TextButton(onClick = { firstDay = attentionDates.availabilityDays(first.date, days.size).first().date }) {
                     Text("Más fechas ›")
                 }
             }

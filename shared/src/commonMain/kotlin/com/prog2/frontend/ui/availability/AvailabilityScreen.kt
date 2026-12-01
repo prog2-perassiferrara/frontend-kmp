@@ -20,7 +20,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.prog2.frontend.ui.components.DateSelector
 import com.prog2.frontend.ui.components.FieldError
-import com.prog2.frontend.ui.components.displayDate
+import com.prog2.frontend.ui.components.DatePresentation.displayDate
+import com.prog2.frontend.ui.components.DatePresentation.displayTime
 
 /**
  * Presenta la disponibilidad de CU-05: profesional, fecha, estados y horarios.
@@ -114,7 +115,4 @@ class AvailabilityScreen {
             Text(displayTime(time), style = MaterialTheme.typography.bodyLarge)
         }
     }
-
-    /** El contrato acepta `HH:mm` y `HH:mm:ss`; la pantalla muestra la hora local de atención. */
-    private fun displayTime(value: String): String = value.take(5)
 }

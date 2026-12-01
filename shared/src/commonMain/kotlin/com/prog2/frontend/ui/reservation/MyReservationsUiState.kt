@@ -28,8 +28,8 @@ data class MyReservationsUiState(
     val noHistory: Boolean get() = loaded && message == null && reservations.isEmpty()
 
     /**
-     * Solo Turnos habilita la cancelación. Una operación en curso, una
-     * cancelación `PENDING` o un resultado sin verificar bloquean otro envío.
+     * Solo se ofrece para una reserva confirmada. Una operación en curso o un
+     * resultado sin verificar bloquean otro envío.
      */
     fun canCancel(process: ReservationProcess): Boolean =
         !loading &&

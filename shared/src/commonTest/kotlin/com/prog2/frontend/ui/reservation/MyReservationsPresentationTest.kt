@@ -1,10 +1,13 @@
 package com.prog2.frontend.ui.reservation
 
-import com.prog2.frontend.reservation.data.CancellationProgress
 import com.prog2.frontend.reservation.data.ReservationProcess
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import com.prog2.frontend.ui.reservation.MyReservationsPresentation.reservationStateLabel
+import com.prog2.frontend.ui.reservation.MyReservationsPresentation.reservationProfessional
+import com.prog2.frontend.ui.reservation.MyReservationsPresentation.reservationSchedule
+import com.prog2.frontend.ui.reservation.MyReservationsPresentation.reservationCancellationNotice
 
 class MyReservationsPresentationTest {
     @Test
@@ -31,20 +34,8 @@ class MyReservationsPresentationTest {
     }
 
     @Test
-    fun onlyTheReportedCancellationProgressProducesANotice() {
+    fun onlyACancelledReservationProducesANotice() {
         assertNull(reservationCancellationNotice(process()))
-        assertEquals(
-            "Cancelación en curso. Actualizá para conocer el resultado.",
-            reservationCancellationNotice(
-                process(cancellation = CancellationProgress("PENDING", canRetry = false)),
-            ),
-        )
-        assertEquals(
-            "La cancelación quedó pendiente de reintento.",
-            reservationCancellationNotice(
-                process(cancellation = CancellationProgress("RETRY_REQUIRED", canRetry = true)),
-            ),
-        )
         assertEquals(
             "Tu turno fue cancelado.",
             reservationCancellationNotice(process(state = "CANCELLED")),
@@ -54,7 +45,6 @@ class MyReservationsPresentationTest {
     private fun process(
         state: String = "CONFIRMED",
         professionalFirstName: String? = "Luciana",
-        cancellation: CancellationProgress? = null,
     ) = ReservationProcess(
         id = "0fe8784f-beea-45c5-a886-29b17023f806",
         professionalId = 218,
@@ -67,6 +57,5 @@ class MyReservationsPresentationTest {
         canSubmitPhone = false,
         professionalFirstName = professionalFirstName,
         professionalLastName = if (professionalFirstName == null) null else "Paredes",
-        cancellation = cancellation,
     )
 }

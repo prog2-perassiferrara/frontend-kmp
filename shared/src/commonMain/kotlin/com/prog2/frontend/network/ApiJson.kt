@@ -14,6 +14,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.decodeFromJsonElement
+import com.prog2.frontend.network.ApiJson.withApiFallback
 
 internal val apiJson = Json { ignoreUnknownKeys = true }
 
@@ -37,23 +38,26 @@ internal class ApiProblem(
 @Serializable
 private class ApiFieldError(val field: String? = null)
 
-internal suspend fun HttpResponse.readProblem(): ApiProblem? = withApiFallback({ null }) { body<ApiProblem>() }
+/** Lectura y envío de JSON comunes a los clientes HTTP. */
+internal object ApiJson {
+    suspend fun HttpResponse.readProblem(): ApiProblem? = withApiFallback({ null }) { body<ApiProblem>() }
 
-/** Envía JSON a una ruta pública de Turnos sin agregar credenciales de sesión. */
-internal suspend inline fun <reified T : Any> HttpClient.postPublicJson(
-    configuration: ApiConfiguration,
-    path: String,
-    payload: T,
-): HttpResponse = post(configuration.baseUrl(Backend.TURNOS).toString().trimEnd('/') + path) {
-    contentType(ContentType.Application.Json)
-    setBody(payload)
-}
+    /** Envía JSON a una ruta pública de Turnos sin agregar credenciales de sesión. */
+    suspend inline fun <reified T : Any> HttpClient.postPublicJson(
+        configuration: ApiConfiguration,
+        path: String,
+        payload: T,
+    ): HttpResponse = post(configuration.baseUrl(Backend.TURNOS).toString().trimEnd('/') + path) {
+        contentType(ContentType.Application.Json)
+        setBody(payload)
+    }
 
-/** Comparte la recuperación ante fallos sin interceptar la cancelación de la corrutina. */
-internal inline fun <T> withApiFallback(onFailure: () -> T, block: () -> T): T = try {
-    block()
-} catch (cancelled: CancellationException) {
-    throw cancelled
-} catch (_: Exception) {
-    onFailure()
+    /** Comparte la recuperación ante fallos sin interceptar la cancelación de la corrutina. */
+    inline fun <T> withApiFallback(onFailure: () -> T, block: () -> T): T = try {
+        block()
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        onFailure()
+    }
 }

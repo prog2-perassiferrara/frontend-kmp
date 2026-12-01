@@ -16,7 +16,7 @@ Enviar el teléfono que Turnos solicita para un proceso propio y presentar la es
 - **RF-04 · Envío único:** mientras el POST está en curso se impide otro envío por pulsaciones repetidas; el resultado se muestra como en curso.
 - **RF-05 · Errores:** `400 INVALID_PHONE_NUMBER` y los `409 PHONE_NOT_REQUESTED`, `PHONE_SUBMISSION_ACTIVE`, `PHONE_WINDOW_CLOSED` y `REQUEST_ID_CONFLICT` se informan con un mensaje comprensible. `404 RESERVATION_PROCESS_NOT_FOUND` informa que el proceso no está disponible. `503`, `5xx` o fallo de transporte se presentan como resultado no verificado, nunca como éxito ni como fallo definitivo.
 - **RF-06 · Actualización:** una respuesta `202` o `200` actualiza el proceso con el estado informado. Ante rechazo o incertidumbre del envío, «Actualizar estado» consulta el proceso antes de habilitar otro envío.
-- **RF-07 · Sin confirmación prematura:** `PHONE_QUEUED` y `WAITING_FOR_RESULT` indican envío de teléfono. `RECONCILIATION_REQUIRED` indica que el resultado sigue pendiente. Solo `state=CONFIRMED` se presenta como reserva confirmada.
+- **RF-07 · Sin confirmación prematura:** `PHONE_QUEUED` y `WAITING_FOR_RESULT` indican envío de teléfono. Solo `state=CONFIRMED` se presenta como reserva confirmada.
 - **RF-08 · Vencimiento o cierre:** si Turnos deja de habilitar el envío (`canSubmitPhone=false`) por vencimiento, cierre o envío activo, no se ofrece un nuevo teléfono.
 - **RF-09 · Navegación:** salir y retomar el proceso usa CU-08; no se abandona ni se amplía el plazo. El texto del teléfono se conserva solo mientras viva el ViewModel y se descarta al cerrar sesión o terminar el proceso.
 

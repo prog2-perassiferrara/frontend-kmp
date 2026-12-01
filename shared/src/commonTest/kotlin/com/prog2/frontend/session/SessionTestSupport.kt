@@ -7,12 +7,14 @@ import kotlin.io.encoding.Base64
 import kotlin.time.Clock
 import kotlin.time.Instant
 
-/** JWT ficticio: el cliente solo lee `exp`; la firma no se valida localmente. */
-internal fun testToken(expiresAt: Long = 2_000): String {
-    val payload = """{"exp":$expiresAt}"""
-    val encoder = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT)
-    return listOf("""{"alg":"RS256"}""", payload, "test-signature").joinToString(".") {
-        encoder.encode(it.encodeToByteArray())
+internal object TestTokens {
+    /** JWT ficticio: el cliente solo lee `exp`; la firma no se valida localmente. */
+    fun testToken(expiresAt: Long = 2_000): String {
+        val payload = """{"exp":$expiresAt}"""
+        val encoder = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT)
+        return listOf("""{"alg":"RS256"}""", payload, "test-signature").joinToString(".") {
+            encoder.encode(it.encodeToByteArray())
+        }
     }
 }
 
@@ -48,7 +50,7 @@ internal class MemorySessionStore(var saved: String? = null) : SessionStore {
 }
 
 internal class TestAuthApi(
-    var answer: suspend (String, String, Boolean) -> String = { _, _, _ -> testToken() },
+    var answer: suspend (String, String, Boolean) -> String = { _, _, _ -> TestTokens.testToken() },
 ) : AuthApi {
     var requests = 0
     var username: String? = null

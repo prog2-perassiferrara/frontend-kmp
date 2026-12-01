@@ -2,6 +2,7 @@ package com.prog2.frontend.ui.components
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import com.prog2.frontend.ui.components.DatePresentation.displayDate
 
 class DatePresentationTest {
     @Test

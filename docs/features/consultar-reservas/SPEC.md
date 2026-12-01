@@ -11,7 +11,7 @@ Mostrar las reservas propias informadas por Turnos, diferenciando el historial d
 ## Alcance
 
 - **RF-01 · Consulta:** `GET /api/reservations?page={n}&size={m}` con el JWT de usuario existente. Cada entrada a la pestaña Cuenta relee la primera página; no se consulta Catálogo ni se guardan datos en el dispositivo.
-- **RF-02 · Contenido:** se muestran el nombre histórico del profesional (o una referencia por identificador si Turnos no lo conserva), la fecha, la hora local de atención, el estado y el motivo informado. No se inventan datos ausentes.
+- **RF-02 · Contenido:** se muestran el nombre histórico del profesional (o un texto genérico si Turnos no lo conserva), la fecha, la hora local de atención, el estado y el motivo informado. No se inventan datos ausentes.
 - **RF-03 · Pendiente separado:** el `pending` se presenta como proceso en curso, nunca como reserva confirmada, y permite abrir CU-08 con el estado ya recibido.
 - **RF-04 · Estados de la consulta:** carga inicial, lista vacía, error y reconsulta de la página actual con «Actualizar».
 - **RF-05 · Paginación:** se usa la página y los totales devueltos por Turnos (tamaño 10), con “Anterior” y “Siguiente”. No hay filtros ni orden propio.
@@ -33,7 +33,7 @@ Mostrar las reservas propias informadas por Turnos, diferenciando el historial d
 
 - Un fallo de consulta no se muestra como lista vacía; conserva los datos previos si existían.
 - `CONFIRMED`, `CANCELLED`, `FAILED` y `EXPIRED` se presentan como estados distintos.
-- Un `state` no reconocido se muestra tal cual, sin deducir su significado.
+- Un `state` no reconocido se muestra como pendiente, sin deducir un resultado.
 - Un aviso de cancelación se conserva solo durante la lectura que reconcilia un rechazo o un resultado incierto; una lectura posterior lo retira porque la fila ya muestra el estado vigente.
 - La sesión vencida la resuelve el cliente HTTP existente; la pantalla no conserva datos ajenos.
 

@@ -4,9 +4,9 @@ import com.prog2.frontend.availability.AvailabilityError
 import com.prog2.frontend.availability.AvailabilityException
 import com.prog2.frontend.network.ApiResponse
 import com.prog2.frontend.network.apiJson
-import com.prog2.frontend.network.withApiFallback
 import com.prog2.frontend.network.AuthenticatedApiClient
 import com.prog2.frontend.network.Backend
+import com.prog2.frontend.network.ApiJson.withApiFallback
 
 /**
  * Consume la consulta de disponibilidad de Turnos con el cliente autenticado.

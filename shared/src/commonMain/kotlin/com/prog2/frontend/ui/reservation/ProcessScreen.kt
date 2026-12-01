@@ -19,6 +19,10 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import com.prog2.frontend.ui.components.DatePresentation.displayTime
+import com.prog2.frontend.ui.reservation.ProcessPresentation.processStatusLabel
+import com.prog2.frontend.ui.reservation.ProcessPresentation.processReason
+import com.prog2.frontend.ui.reservation.ProcessPresentation.expirationNotice
 
 /**
  * Presenta el proceso informado por Turnos: envío en curso, fase, vencimiento,

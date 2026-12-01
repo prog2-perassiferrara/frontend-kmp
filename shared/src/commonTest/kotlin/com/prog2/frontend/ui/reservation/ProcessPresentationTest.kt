@@ -7,6 +7,11 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import com.prog2.frontend.ui.components.DatePresentation.displayTime
+import com.prog2.frontend.ui.reservation.ProcessPresentation.processStatusLabel
+import com.prog2.frontend.ui.reservation.ProcessPresentation.processReason
+import com.prog2.frontend.ui.reservation.ProcessPresentation.displayExpiration
+import com.prog2.frontend.ui.reservation.ProcessPresentation.expirationNotice
 
 class ProcessPresentationTest {
     @Test
@@ -72,7 +77,6 @@ class ProcessPresentationTest {
         val label = processStatusLabel(process("WAITING_FOR_RESULT"))
         assertTrue(label.startsWith("Teléfono enviado"))
         assertFalse(label.contains("confirmada"))
-        assertEquals("Esperando el resultado", processStatusLabel(process("RECONCILIATION_REQUIRED")))
     }
 
     private fun process(

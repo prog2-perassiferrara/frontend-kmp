@@ -31,13 +31,13 @@ import com.prog2.frontend.reservation.data.ReservationSelection
 import com.prog2.frontend.ui.availability.AvailabilityScreen
 import com.prog2.frontend.ui.availability.AvailabilityViewModel
 import com.prog2.frontend.ui.components.AppBottomBar
-import com.prog2.frontend.ui.components.availabilityDays
 import com.prog2.frontend.ui.reservation.MyReservationsScreen
 import com.prog2.frontend.ui.reservation.MyReservationsViewModel
 import com.prog2.frontend.ui.reservation.ProcessScreen
 import com.prog2.frontend.ui.reservation.ReservationViewModel
 import com.prog2.frontend.ui.search.SearchScreen
 import com.prog2.frontend.ui.search.SearchViewModel
+import com.prog2.frontend.ui.components.attentionDates
 
 /**
  * Contenedor del área autenticada: único punto que conoce el `NavController`.
@@ -95,7 +95,7 @@ class MainScreen {
                                     reservationViewModel.clearStartRejection()
                                     availabilityViewModel.open(
                                         professional,
-                                        availabilityDays(searchViewModel.state.value.availableOn).first().date,
+                                        attentionDates.availabilityDays(searchViewModel.state.value.availableOn).first().date,
                                     )
                                     availabilityViewModel.consult()
                                     navController.navigate(AVAILABILITY_ROUTE) {
