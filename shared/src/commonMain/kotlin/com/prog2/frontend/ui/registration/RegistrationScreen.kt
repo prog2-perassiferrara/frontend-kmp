@@ -22,6 +22,8 @@ import androidx.compose.ui.unit.dp
 
 /** Presenta el formulario de alta; toda validación y operación pertenece al ViewModel. */
 class RegistrationScreen {
+    private val fieldError = FieldError()
+
     @Composable
     fun Content(
         viewModel: RegistrationViewModel,
@@ -40,7 +42,7 @@ class RegistrationScreen {
             isError = state.loginError != null,
             keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Next),
         )
-        state.loginError?.let { FieldError(it) }
+        state.loginError?.let { fieldError.Content(it) }
         OutlinedTextField(
             value = state.email,
             onValueChange = viewModel::changeEmail,
@@ -55,7 +57,7 @@ class RegistrationScreen {
                 imeAction = ImeAction.Next,
             ),
         )
-        state.emailError?.let { FieldError(it) }
+        state.emailError?.let { fieldError.Content(it) }
         OutlinedTextField(
             value = state.firstName,
             onValueChange = viewModel::changeFirstName,
@@ -66,7 +68,7 @@ class RegistrationScreen {
             isError = state.firstNameError != null,
             keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Next),
         )
-        state.firstNameError?.let { FieldError(it) }
+        state.firstNameError?.let { fieldError.Content(it) }
         OutlinedTextField(
             value = state.lastName,
             onValueChange = viewModel::changeLastName,
@@ -77,7 +79,7 @@ class RegistrationScreen {
             isError = state.lastNameError != null,
             keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Next),
         )
-        state.lastNameError?.let { FieldError(it) }
+        state.lastNameError?.let { fieldError.Content(it) }
         OutlinedTextField(
             value = state.password,
             onValueChange = viewModel::changePassword,
@@ -90,8 +92,8 @@ class RegistrationScreen {
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { if (enabled) viewModel.submit() }),
         )
-        state.passwordError?.let { FieldError(it) }
-        state.formError?.let { FieldError(it) }
+        state.passwordError?.let { fieldError.Content(it) }
+        state.formError?.let { fieldError.Content(it) }
         if (state.accountCreated) {
             Text(
                 "Cuenta creada. No pudimos iniciar sesión automáticamente; volvé a ingresar con tus credenciales.",

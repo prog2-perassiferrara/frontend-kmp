@@ -19,12 +19,19 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.prog2.frontend.reservation.data.ReservationProcess
+import com.prog2.frontend.ui.reservation.MyReservationsPresentation.reservationStateLabel
+import com.prog2.frontend.ui.reservation.MyReservationsPresentation.reservationProfessional
+import com.prog2.frontend.ui.reservation.MyReservationsPresentation.reservationSchedule
+import com.prog2.frontend.ui.reservation.MyReservationsPresentation.reservationCancellationNotice
+import com.prog2.frontend.ui.reservation.ProcessPresentation.processReason
 
 /**
  * Presenta el pendiente diferenciado y el historial de reservas propias con su
  * paginación. La cancelación solo se envía desde el diálogo de confirmación.
  */
 class MyReservationsScreen {
+    private val pageControls = PageControls()
+
     @Composable
     fun Content(
         viewModel: MyReservationsViewModel,
@@ -59,7 +66,7 @@ class MyReservationsScreen {
             ReservationRow(reservation, state, viewModel::openCancellation, viewModel::verifyCancellation)
             HorizontalDivider()
         }
-        PageControls(
+        pageControls.Content(
                 state.page, state.totalPages, state.totalElements,
                 if (state.totalElements == 1L) "reserva" else "reservas",
                 state.canGoBack, state.canGoForward, viewModel::previous, viewModel::next,
@@ -119,13 +126,7 @@ class MyReservationsScreen {
                     enabled = !state.loading && state.cancellingId == null,
                 ) { Text("Verificar cancelación") }
                 state.canCancel(process) -> TextButton(onClick = { onOpenCancellation(process) }) {
-                    Text(
-                        if (process.cancellationRetryRequired) {
-                            "Reintentar cancelación"
-                        } else {
-                            "Cancelar reserva"
-                        },
-                    )
+                    Text("Cancelar reserva")
                 }
             }
         }

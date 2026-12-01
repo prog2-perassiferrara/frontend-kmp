@@ -4,10 +4,7 @@ import com.prog2.frontend.reservation.ReservationException
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/**
- * Selección vigente de CU-05 que se envía al iniciar la reserva. El nombre se usa
- * solo para presentar el proceso mientras Turnos responde.
- */
+/** Selección vigente de CU-05 que se envía al iniciar la reserva. */
 data class ReservationSelection(
     val professionalId: Long,
     val date: String,
@@ -53,7 +50,6 @@ data class ReservationProcess(
     val canSubmitPhone: Boolean = false,
     val professionalFirstName: String? = null,
     val professionalLastName: String? = null,
-    val cancellation: CancellationProgress? = null,
 ) {
     /** Nombre histórico informado por Turnos, si lo conserva. */
     val professionalName: String
@@ -64,29 +60,14 @@ data class ReservationProcess(
     /** El contrato de Turnos cierra el proceso en estas fases. */
     val isFinal: Boolean get() = state in FINAL_STATES
 
-    /** Turnos pidió teléfono o habilitó un envío; la forma solo se muestra si `canSubmitPhone`. */
-    val phoneRequired: Boolean get() = requiredField == PHONE_NUMBER || canSubmitPhone
-
-    /** Solo una reserva confirmada sin cancelación en curso puede solicitar cancelación. */
-    val canRequestCancellation: Boolean
-        get() = state == CONFIRMED && cancellation?.status != CANCELLATION_PENDING
-
-    val cancellationPending: Boolean get() = cancellation?.status == CANCELLATION_PENDING
-
-    val cancellationRetryRequired: Boolean get() = cancellation?.status == CANCELLATION_RETRY_REQUIRED
+    /** Solo se puede cancelar una reserva confirmada. */
+    val canRequestCancellation: Boolean get() = state == CONFIRMED
 
     companion object {
-        private const val PHONE_NUMBER = "PHONE_NUMBER"
         private const val CONFIRMED = "CONFIRMED"
-        private const val CANCELLATION_PENDING = "PENDING"
-        private const val CANCELLATION_RETRY_REQUIRED = "RETRY_REQUIRED"
         private val FINAL_STATES = setOf("FAILED", "EXPIRED", "CONFIRMED", "CANCELLED")
     }
 }
-
-/** Intención de cancelación informada por Turnos; `CANCELLED` es el único cierre. */
-@Serializable
-data class CancellationProgress(val status: String, val canRetry: Boolean = false)
 
 /** Pendiente e historial propios en la misma instantánea, con la paginación de Turnos. */
 data class OwnReservationsPage(

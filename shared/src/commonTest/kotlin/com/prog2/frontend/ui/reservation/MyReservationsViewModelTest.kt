@@ -3,7 +3,6 @@ package com.prog2.frontend.ui.reservation
 import androidx.lifecycle.ViewModelStore
 import com.prog2.frontend.reservation.ReservationException
 import com.prog2.frontend.reservation.ReservationFailure
-import com.prog2.frontend.reservation.data.CancellationProgress
 import com.prog2.frontend.reservation.data.OwnReservationsPage
 import com.prog2.frontend.reservation.data.ReservationProcess
 import com.prog2.frontend.reservation.data.ReservationsApi
@@ -136,27 +135,25 @@ class MyReservationsViewModelTest {
     }
 
     @Test
-    fun cancellationIsOnlyOfferedForConfirmedReservationsWithoutPendingCancellation() = runTest(dispatcher) {
+    fun cancellationIsOnlyOfferedForConfirmedReservations() = runTest(dispatcher) {
         val api = FakeApi()
-        val confirmedWithoutCancellation = confirmed("1")
-        val pending = confirmed("2", cancellation = CancellationProgress("PENDING", canRetry = false))
-        val retry = confirmed("3", cancellation = CancellationProgress("RETRY_REQUIRED", canRetry = true))
-        val cancelled = confirmed("4").copy(state = "CANCELLED")
+        val confirmed = confirmed("1")
+        val expired = confirmed("2").copy(state = "EXPIRED")
+        val cancelled = confirmed("3").copy(state = "CANCELLED")
         api.onReservations = { page, size ->
-            page(listOf(confirmedWithoutCancellation, pending, retry, cancelled), page, size, total = 4)
+            page(listOf(confirmed, expired, cancelled), page, size, total = 3)
         }
         val vm = viewModel(api)
         vm.load()
         runCurrent()
 
-        assertTrue(vm.state.value.canCancel(confirmedWithoutCancellation))
-        assertFalse(vm.state.value.canCancel(pending))
-        assertTrue(vm.state.value.canCancel(retry))
+        assertTrue(vm.state.value.canCancel(confirmed))
+        assertFalse(vm.state.value.canCancel(expired))
         assertFalse(vm.state.value.canCancel(cancelled))
 
-        vm.openCancellation(pending)
+        vm.openCancellation(expired)
         assertNull(vm.state.value.cancelTarget)
-        vm.openCancellation(confirmedWithoutCancellation)
+        vm.openCancellation(confirmed)
         assertNotNull(vm.state.value.cancelTarget)
     }
 
@@ -188,29 +185,6 @@ class MyReservationsViewModelTest {
         assertNull(vm.state.value.cancellingId)
         assertEquals("CANCELLED", vm.state.value.reservations.single().state)
         assertEquals("CANCELLED", vm.state.value.reservations.single().state)
-    }
-
-    @Test
-    fun aPendingCancellationIsShownWithoutDeclaringItCancelled() = runTest(dispatcher) {
-        val api = FakeApi()
-        val target = confirmed(PROCESS_ID)
-        api.onReservations = { page, size -> page(listOf(target), page, size, total = 1) }
-        api.onCancel = {
-            target.copy(cancellation = CancellationProgress("PENDING", canRetry = false))
-        }
-        val vm = viewModel(api)
-        vm.load()
-        runCurrent()
-
-        vm.openCancellation(target)
-        vm.confirmCancellation()
-        runCurrent()
-
-        val row = vm.state.value.reservations.single()
-        assertEquals("CONFIRMED", row.state)
-        assertTrue(row.cancellationPending)
-        assertNull(vm.state.value.cancelMessage)
-        assertFalse(vm.state.value.canCancel(row))
     }
 
     @Test
@@ -322,11 +296,11 @@ class MyReservationsViewModelTest {
     }
 
     @Test
-    fun anUncertainCancellationThatReadsAPendingProgressIsNotOfferedAgain() = runTest(dispatcher) {
+    fun anUncertainCancellationThatReadsTheClosureIsNotOfferedAgain() = runTest(dispatcher) {
         val api = FakeApi()
         val target = confirmed(PROCESS_ID)
         api.onReservations = { page, size -> page(listOf(target), page, size, total = 1) }
-        api.onProcess = { target.copy(cancellation = CancellationProgress("PENDING", canRetry = false)) }
+        api.onProcess = { target.copy(state = "CANCELLED") }
         api.onCancel = {
             throw ReservationException(
                 ReservationFailure.UNCERTAIN,
@@ -343,7 +317,7 @@ class MyReservationsViewModelTest {
 
         val row = vm.state.value.reservations.single()
         assertTrue(vm.state.value.unverifiedCancellations.isEmpty())
-        assertTrue(row.cancellationPending)
+        assertEquals("CANCELLED", row.state)
         assertFalse(vm.state.value.canCancel(row))
         assertEquals(listOf(0), api.pages)
         assertEquals(listOf(PROCESS_ID), api.readProcesses)
@@ -455,7 +429,6 @@ class MyReservationsViewModelTest {
 
     private fun confirmed(
         id: String,
-        cancellation: CancellationProgress? = null,
     ) = ReservationProcess(
         id = id,
         professionalId = 201,
@@ -468,7 +441,6 @@ class MyReservationsViewModelTest {
         canSubmitPhone = false,
         professionalFirstName = "Ana",
         professionalLastName = "Torres",
-        cancellation = cancellation,
     )
 
     private fun page(

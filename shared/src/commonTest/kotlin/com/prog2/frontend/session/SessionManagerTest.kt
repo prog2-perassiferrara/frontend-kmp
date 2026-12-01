@@ -10,6 +10,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import com.prog2.frontend.session.TestTokens.testToken
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SessionManagerTest {

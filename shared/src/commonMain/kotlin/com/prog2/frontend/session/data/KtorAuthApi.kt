@@ -1,15 +1,15 @@
 package com.prog2.frontend.session.data
 
 import com.prog2.frontend.network.ApiConfiguration
-import com.prog2.frontend.network.postPublicJson
-import com.prog2.frontend.network.readProblem
-import com.prog2.frontend.network.withApiFallback
 import com.prog2.frontend.session.SessionError
 import com.prog2.frontend.session.SessionException
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import com.prog2.frontend.network.ApiJson.readProblem
+import com.prog2.frontend.network.ApiJson.postPublicJson
+import com.prog2.frontend.network.ApiJson.withApiFallback
 
 /** Consume solo la autenticación pública, sin bearer, cookies ni reautenticación automática. */
 class KtorAuthApi(

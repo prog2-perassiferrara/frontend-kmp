@@ -155,7 +155,7 @@ class MyReservationsViewModel(
             reservations = current.reservations.map { if (it.id == updated.id) updated else it },
             cancellingId = null,
             unverifiedCancellations = current.unverifiedCancellations - updated.id,
-            cancelMessage = message.takeIf { updated.state == "CONFIRMED" && updated.cancellation == null },
+            cancelMessage = message.takeIf { updated.state == "CONFIRMED" },
         )
     }
 

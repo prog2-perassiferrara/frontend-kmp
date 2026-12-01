@@ -19,6 +19,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import okhttp3.ConnectionPool
+import java.util.concurrent.TimeUnit
 import kotlin.time.Clock
 
 /** Cableado Android por proceso; los consumidores reciben sus colaboradores por constructor. */
@@ -28,6 +30,8 @@ class AppContainer(context: Context, configuration: ApiConfiguration) {
         OkHttp.create {
             config {
                 retryOnConnectionFailure(false)
+                // El servidor cierra las conexiones sin uso a los 60 s: descartarlas antes evita usar una cerrada.
+                connectionPool(ConnectionPool(5, 30, TimeUnit.SECONDS))
                 followRedirects(false)
                 followSslRedirects(false)
             }

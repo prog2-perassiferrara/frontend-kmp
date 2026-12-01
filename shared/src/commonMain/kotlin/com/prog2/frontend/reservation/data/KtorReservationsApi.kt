@@ -2,7 +2,6 @@ package com.prog2.frontend.reservation.data
 
 import com.prog2.frontend.network.ApiResponse
 import com.prog2.frontend.network.apiJson
-import com.prog2.frontend.network.withApiFallback
 import com.prog2.frontend.network.AuthenticatedApiClient
 import com.prog2.frontend.network.Backend
 import com.prog2.frontend.reservation.ReservationException
@@ -11,6 +10,7 @@ import com.prog2.frontend.session.SessionError
 import com.prog2.frontend.session.SessionException
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
+import com.prog2.frontend.network.ApiJson.withApiFallback
 
 /**
  * Consume los contratos de reservas propias de Turnos con el cliente autenticado.
@@ -45,8 +45,8 @@ class KtorReservationsApi(private val api: AuthenticatedApiClient) : Reservation
     }
 
     /**
-     * El POST no lleva cuerpo. Un `200` informa un cierre o un reintento requerido;
-     * un `202` una cancelación todavía pendiente. Ninguno se interpreta sin decodificar.
+     * El POST no lleva cuerpo. Turnos responde `200` con la reserva cancelada. Si el resultado
+     * es incierto responde `503` y la cancelación puede repetirse.
      */
     override suspend fun cancel(processId: String): ReservationProcess {
         if (!PROCESS_ID.matches(processId)) throw notFound()
@@ -87,6 +87,9 @@ class KtorReservationsApi(private val api: AuthenticatedApiClient) : Reservation
             "HOLD_EXPIRED" -> rejected("Se venció el tiempo para completar la reserva.", processId)
             "CONFIRMATION_REJECTED" -> rejected("No se pudo confirmar la reserva.", processId)
             "ACCESS_DENIED" -> rejected("No tenés permiso para iniciar esta reserva.", processId)
+            // Turnos los informa antes de registrar la solicitud: no hay un resultado que averiguar.
+            "CATALOG_UNAVAILABLE", "OCCUPANCIES_UNAVAILABLE" ->
+                rejected("No se pudo comprobar el horario. La solicitud no se registró; volvé a intentarlo.", processId)
             else -> when {
                 response.status == 403 -> rejected("No tenés permiso para iniciar esta reserva.", processId)
                 response.status in 400..499 -> rejected("No pudimos iniciar la reserva.", processId)

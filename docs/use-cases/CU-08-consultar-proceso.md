@@ -1,6 +1,6 @@
 # CU-08. Consultar y retomar proceso
 
-**Estado:** Revisado y aprobado por el usuario el 2026-10-07. Apertura del proceso pendiente al entrar confirmada el 2026-10-07.
+**Estado:** Revisado y aprobado por el usuario el 2026-10-07. El pendiente se retoma desde Cuenta.
 
 ## Identificación
 
@@ -10,11 +10,11 @@
 | Objetivo | Conocer el progreso propio y retomar solo las acciones todavía permitidas. |
 | Actor principal | Usuario propietario del proceso. |
 | Actor de apoyo | Backend Turnos. |
-| Disparador | Consulta explícita, seguimiento del inicio o entrada/reapertura con un proceso pendiente. |
+| Disparador | Consulta explícita, seguimiento del inicio o proceso pendiente elegido desde Cuenta. |
 
 ## Precondiciones
 
-- Hay sesión válida. El usuario identifica un proceso propio o la app consulta el pendiente de su cuenta.
+- Hay sesión válida. El usuario inicia una reserva o elige el pendiente desde Cuenta.
 
 ## Flujo principal
 
@@ -41,7 +41,7 @@
 
 ## Reglas y relaciones
 
-- Tras login o reapertura con sesión válida, se abre automáticamente el pendiente propio solo si se verifica que existe. Si no existe o la consulta inicial falla, se abre Búsqueda; ante fallo, se ofrece aviso no bloqueante y reintento, sin deducir ausencia ni omitir el control de Turnos al iniciar otra reserva. La consulta inicial no bloquea el acceso al resto de la app. Decisión confirmada en esta revisión.
+- Al iniciar sesión o reabrir la app se abre Búsqueda. El pendiente propio se muestra en Cuenta y se abre desde allí. Turnos controla el límite de uno al iniciar otra reserva.
 - Consultar procesos anteriores no los sustituye por el pendiente ni mezcla sus resultados.
 - Turnos recupera y reconcilia REST/Kafka. KMP no reproduce su máquina de estados central ni usa el reloj del dispositivo como prueba de cancelación o expiración.
 - Aplicar el control de sesión de CU-02 al abrir/reabrir, volver del segundo plano y antes de consultar o enviar una acción protegida, además del rechazo de autenticación del backend. No interrumpir la pantalla por un temporizador de sesión ni confundir falta de permiso o indisponibilidad con JWT de usuario inválido.

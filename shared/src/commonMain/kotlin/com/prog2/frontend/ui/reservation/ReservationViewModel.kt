@@ -24,7 +24,7 @@ import kotlin.uuid.Uuid
  */
 class ReservationViewModel(
     private val reservations: ReservationsApi,
-    private val newRequestId: () -> String = { Uuid.random().toString() },
+    private val newRequestId: () -> String = RANDOM_REQUEST_ID,
 ) : ViewModel() {
     private val mutableState = mutableStateOf(ReservationUiState())
     val state: State<ReservationUiState> = mutableState
@@ -173,23 +173,27 @@ class ReservationViewModel(
             phoneMessage = null,
         )
     }
+
+    internal companion object {
+        private val RANDOM_REQUEST_ID: () -> String = { Uuid.random().toString() }
+
+        /**
+         * Regla local equivalente al contrato: quita los separadores permitidos y exige
+         * entre 7 y 15 dígitos, conservando el signo y los ceros iniciales.
+         *
+         * @return teléfono normalizado o `null` si no cumple el contrato.
+         */
+        fun normalizePhone(value: String): String? = value
+            .replace(" ", "")
+            .replace("-", "")
+            .replace("(", "")
+            .replace(")", "")
+            .replace(".", "")
+            .takeIf { PHONE.matches(it) }
+
+        private val PHONE = Regex("^\\+?[0-9]{7,15}$")
+
+        private const val INVALID_PHONE_MESSAGE =
+            "Ingresá un teléfono válido de 7 a 15 dígitos; podés usar +, espacios, guiones, paréntesis o puntos."
+    }
 }
-
-/**
- * Regla local equivalente al contrato: quita los separadores permitidos y exige
- * entre 7 y 15 dígitos, conservando el signo y los ceros iniciales.
- *
- * @return teléfono normalizado o `null` si no cumple el contrato.
- */
-internal fun normalizePhone(value: String): String? = value
-    .replace(" ", "")
-    .replace("-", "")
-    .replace("(", "")
-    .replace(")", "")
-    .replace(".", "")
-    .takeIf { PHONE.matches(it) }
-
-private val PHONE = Regex("^\\+?[0-9]{7,15}$")
-
-private const val INVALID_PHONE_MESSAGE =
-    "Ingresá un teléfono válido de 7 a 15 dígitos; podés usar +, espacios, guiones, paréntesis o puntos."

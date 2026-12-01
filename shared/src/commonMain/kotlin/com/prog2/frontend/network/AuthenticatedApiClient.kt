@@ -12,6 +12,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpMethod
 import io.ktor.http.contentType
 import kotlinx.coroutines.CancellationException
+import com.prog2.frontend.network.ApiJson.withApiFallback
 
 /**
  * Frontera de las operaciones protegidas propias: inyecta el bearer, conserva el
@@ -23,8 +24,7 @@ class AuthenticatedApiClient(
     private val sessions: SessionManager,
 ) {
     /**
-     * Consulta una ruta de API propia. Los CU posteriores agregarán sus operaciones
-     * cuando se implementen sus contratos.
+     * Consulta una ruta de API propia.
      *
      * @throws SessionException ante sesión vencida, reemplazada o fallo de comunicación.
      */

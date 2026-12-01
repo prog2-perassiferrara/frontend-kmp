@@ -1,14 +1,14 @@
 package com.prog2.frontend.registration.data
 
 import com.prog2.frontend.network.ApiConfiguration
-import com.prog2.frontend.network.postPublicJson
-import com.prog2.frontend.network.readProblem
-import com.prog2.frontend.network.withApiFallback
 import com.prog2.frontend.registration.RegistrationError
 import com.prog2.frontend.registration.RegistrationException
 import io.ktor.client.HttpClient
 import io.ktor.client.statement.HttpResponse
 import kotlinx.serialization.Serializable
+import com.prog2.frontend.network.ApiJson.readProblem
+import com.prog2.frontend.network.ApiJson.postPublicJson
+import com.prog2.frontend.network.ApiJson.withApiFallback
 
 /**
  * Consume solo el alta pública de Turnos. Interpreta por estado y `code`; el

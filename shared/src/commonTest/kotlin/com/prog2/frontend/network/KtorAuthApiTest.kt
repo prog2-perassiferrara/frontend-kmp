@@ -3,7 +3,6 @@ package com.prog2.frontend.network
 import com.prog2.frontend.session.SessionError
 import com.prog2.frontend.session.SessionException
 import com.prog2.frontend.session.data.KtorAuthApi
-import com.prog2.frontend.session.testToken
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.toByteArray
@@ -23,6 +22,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import com.prog2.frontend.session.TestTokens.testToken
 
 class KtorAuthApiTest {
     private val configuration = ApiConfiguration("https://turnos.test", "https://catalog.test/")

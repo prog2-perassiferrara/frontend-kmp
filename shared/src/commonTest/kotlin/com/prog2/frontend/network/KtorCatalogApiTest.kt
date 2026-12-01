@@ -15,7 +15,6 @@ import com.prog2.frontend.session.SessionManager
 import com.prog2.frontend.session.SessionStatus
 import com.prog2.frontend.session.TestAuthApi
 import com.prog2.frontend.session.TestClock
-import com.prog2.frontend.session.testToken
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpHeaders
@@ -27,6 +26,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import com.prog2.frontend.session.TestTokens.testToken
 
 class KtorCatalogApiTest {
     private val configuration = ApiConfiguration("https://turnos.test", "https://catalog.test")
