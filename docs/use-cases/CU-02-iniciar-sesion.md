@@ -41,9 +41,9 @@
 
 - Registro incluye este caso; también puede iniciarse por separado.
 - Conservar sesión hasta vencimiento y ofrecer cierre explícito fue confirmado en esta revisión. No se presupone renovación automática ni se conserva la contraseña para reautenticar.
-- Comprobar vencimiento al abrir/reabrir la app, volver del segundo plano y antes de cada petición protegida. Si se detecta vencido, no enviar esa petición y aplicar el cierre local. Un rechazo de autenticación del JWT de usuario por el backend (401) también exige el cierre local, aunque el control local no detectara vencimiento.
+- Comprobar vencimiento al abrir/reabrir la app y antes de cada petición protegida. Si se detecta vencido, no enviar esa petición y aplicar el cierre local. Un rechazo de autenticación del JWT de usuario por el backend (401) también exige el cierre local, aunque el control local no detectara vencimiento.
 - No cerrar sesión por un temporizador mientras la persona permanece en una pantalla. Detectar el vencimiento en los momentos anteriores o al recibir el rechazo del backend; una operación ya enviada no se cancela ni se presume fallida por vencer la sesión.
-- Al detectar vencimiento o invalidez del JWT se aplica la misma limpieza local que cerrar sesión manualmente, también si después se autentica la misma persona. Las respuestas en curso no restablecen la sesión ni restauran los datos descartados; una respuesta de una sesión anterior tampoco cierra una sesión nueva.
+- Al detectar vencimiento o invalidez del JWT se aplica la misma limpieza local que cerrar sesión manualmente, también si después se autentica la misma persona. Las respuestas en curso no restablecen la sesión ni restauran los datos descartados.
 - Ambos backends validan el JWT. El control local de sesión no sustituye la autorización por propietario en Turnos.
 - Sin login offline ni cola de credenciales. La [política de estado temporal](README.md) no convierte el formulario de login en credenciales conservadas para reautenticar.
 - Iniciar sesión no consulta ni abre el proceso pendiente. Turnos verifica el límite de uno al iniciar otra reserva.

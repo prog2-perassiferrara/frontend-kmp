@@ -1,15 +1,15 @@
 # PLAN: Inicio, conservación y cierre de sesión
 
 **Referencias:** [SPEC](SPEC.md), [CU-02](../../use-cases/CU-02-iniciar-sesion.md), [CU-03](../../use-cases/CU-03-cerrar-sesion.md), issues #5 y #6.
-**Estado:** Implementado y verificado el 2026-11-08.
+**Estado:** Implementado y verificado el 2026-11-08. Simplificado el 2026-12-07: estado de sesión como `State` de Compose, sin `Mutex`, `epoch`, control al volver a primer plano ni bloqueo por limpieza fallida.
 **Alcance:** login, restauración cifrada, vigencia, logout y rechazo 401. No incluye registro, navegación final ni operaciones de negocio.
 
 ## Decisiones
 
-- `SessionManager` es la única fuente de sesión. Un `Mutex` serializa estado y almacenamiento; la red se espera fuera del mutex.
-- `epoch` identifica cada apertura: se incrementa al iniciar un login y al limpiar. `requireCurrent` y `reject` comparan el epoch de la petición; una respuesta tardía no publica ni cierra una sesión posterior.
-- `store.save`/`store.clear` y la publicación del estado se ejecutan bajo `NonCancellable` dentro del mutex; el logout espera una escritura aceptada y luego la elimina.
-- Si `store.clear()` falla, se intenta `store.save("")` para invalidar el contenido residual. El estado queda sin sesión y `cleanupRequired` bloquea un login nuevo con `STORAGE_UNAVAILABLE` hasta que la limpieza se reintente.
+- `SessionManager` es la única fuente de sesión: guarda el token y su vencimiento, lo entrega para cada pedido (`token()`) y cierra la sesión si venció o el backend responde 401 (`expire()`). Publica el estado como `State` de Compose, igual que los ViewModels.
+- Todo lo que usa la sesión corre en el hilo principal (`viewModelScope` y `Dispatchers.Main`), por lo que no hace falta un `Mutex`: las corrutinas se turnan en las suspensiones, no corren en paralelo.
+- Al cerrar sesión, `App` llama a `reset()` en los ViewModels, que cancela sus operaciones en curso; así una respuesta de la sesión cerrada no publica datos.
+- Si `store.clear()` falla, la sesión se retira igual y el login informa `STORAGE_UNAVAILABLE`.
 - `JwtExpiry` lee solo `exp`; firma y permisos pertenecen a los backends. El cliente evita enviar un token que ya sabe vencido.
 - `KtorAuthApi` aísla `POST /api/authenticate` y mapea 400/401 por estado y `code`; `AuthenticatedApiClient` inyecta el bearer y solo trata el 401 de una API propia como cierre de sesión.
 - Las API públicas y protegidas comparten el modelo de error HTTP. Cada operación conserva la interpretación de su estado, código y respuesta exitosa. Login y registro envían JSON sin bearer.
@@ -21,12 +21,11 @@
 
 | Ruta | Responsabilidad |
 | --- | --- |
-| `shared/src/commonMain/.../session/SessionManager.kt` | Coordinación de sesión, epoch y limpieza. |
+| `shared/src/commonMain/.../session/SessionManager.kt` | Token, vencimiento, estado publicado y limpieza. |
 | `shared/src/commonMain/.../session/SessionState.kt`, `SessionError.kt`, `JwtExpiry.kt` | Estado público, errores presentables y lectura de `exp`. |
 | `shared/src/commonMain/.../session/data/AuthApi.kt`, `KtorAuthApi.kt`, `SessionStore.kt` | Contrato HTTP, implementación Ktor y almacenamiento. |
 | `shared/src/androidMain/.../session/data/AndroidEncryptedSessionStore.kt` | Cifrado y persistencia Android. |
-| `shared/src/androidMain/.../session/SessionLifecycleObserver.kt` | Control de vigencia al volver a primer plano. |
-| `shared/src/commonMain/.../network/AuthenticatedApiClient.kt` | Bearer y aislamiento de respuestas por epoch. |
+| `shared/src/commonMain/.../network/AuthenticatedApiClient.kt` | Bearer y cierre de sesión ante 401. |
 | `shared/src/commonMain/.../ui/session/` | ViewModel, estado, login y área autenticada transitoria. |
 | `shared/src/androidMain/.../config/AppContainer.kt` | Cableado por proceso. |
 

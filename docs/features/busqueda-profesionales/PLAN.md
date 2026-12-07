@@ -16,7 +16,7 @@
 | `AuthenticatedApiClient` | `shared/.../network/AuthenticatedApiClient.kt` | Inyecta bearer, conserva cuerpo y cierra la sesión ante 401. |
 | `AppContainer` | `shared/src/androidMain/.../config/AppContainer.kt` | Cableado Android por proceso. |
 | `App`/`MainActivity` | `shared/.../App.kt`, `androidApp/.../MainActivity.kt` | Composición y navegación por estado de sesión. |
-| `SessionManager`/`SessionState` | `shared/.../session` | Fuente de sesión y `epoch`. |
+| `SessionManager`/`SessionState` | `shared/.../session` | Fuente de sesión. |
 
 **Convenciones:** MVVM ligero con `State<mutableStateOf>`, pantallas como clases con `Content(...)`, dependencias por constructor, Compose Material 1 y Ktor con `AuthenticatedApiClient`. `AuthenticatedScreen` (área provisoria) se retiró.
 

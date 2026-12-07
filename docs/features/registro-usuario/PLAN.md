@@ -11,7 +11,7 @@
 - Cualquier otro estado, una redirección, un timeout o un fallo de transporte se trata como resultado incierto: no se afirma éxito ni fallo definitivo y no se repite la petición automáticamente. Un `5xx` puede ocurrir después de crear la cuenta.
 - KMP comprueba la presencia de los campos obligatorios. Turnos aplica el patrón de usuario, los límites y el formato de correo de `RegistrationRequest`. El cliente usa `fieldErrors` para identificar los campos rechazados y mostrar un mensaje en cada uno.
 - Login y correo se normalizan a minúsculas antes de enviar y de autenticar; no se recortan nombres, login ni contraseña. Las contraseñas con espacios siguen siendo válidas si cumplen la longitud.
-- `RegistrationViewModel` valida, normaliza y ejecuta un único intento mediante `isSubmitting`; las pulsaciones repetidas no crean otra petición. La red se espera fuera de cualquier mutex de sesión.
+- `RegistrationViewModel` valida, normaliza y ejecuta un único intento mediante `isSubmitting`; las pulsaciones repetidas no crean otra petición.
 - Tras el `201`, el ViewModel reutiliza `SessionManager.signIn(login, password, rememberMe = false)`. No duplica almacenamiento ni estado de sesión.
 - Si el alta confirma la cuenta y el login automático falla, el estado queda en `accountCreated`: se limpia la contraseña, se deshabilitan los campos y solo se ofrece volver a Login. No se repite el registro.
 - Un resultado incierto limpia la contraseña, conserva los demás datos para corregir y permite un intento manual; el aviso indica verificar mediante Login.

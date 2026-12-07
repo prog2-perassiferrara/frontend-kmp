@@ -13,7 +13,7 @@
 | `AvailabilityResponse` | `.../web/dto/AvailabilityResponse.java` | `professionalId`, `date`, `timeZone`, `availableStartTimes` (`HH:mm:ss`). |
 | `GetAvailabilityUseCaseImpl` | `.../application/usecases` | Fecha pasada → `INVALID_AVAILABILITY_QUERY`; sin agenda → lista vacía; agenda deshabilitada → `PROFESSIONAL_DISABLED`. |
 | `AvailabilityProblemHandler` | `.../web/AvailabilityProblemHandler.java` | 400 (`INVALID_AVAILABILITY_QUERY`, `PROFESSIONAL_DISABLED`), 404 `PROFESSIONAL_NOT_FOUND`, 503 (`CATALOG_NOT_CURRENT`, `CATALOG_UNAVAILABLE`, `OCCUPANCIES_UNAVAILABLE`, `TECHNICAL_INTEGRATION_UNAVAILABLE`), 500. |
-| `AuthenticatedApiClient` | `shared/.../network` | Inyecta el JWT, descarta respuestas tardías y cierra la sesión ante 401. |
+| `AuthenticatedApiClient` | `shared/.../network` | Inyecta el JWT y cierra la sesión ante 401. |
 | `SearchViewModel`/`SearchScreen` | `shared/.../ui/search` | Resultados de CU-04, estado conservado y punto de partida de la selección. |
 | `App`/`AppContainer` | `shared/.../App.kt`, `shared/src/androidMain/.../config` | Destino autenticado y cableado por proceso. |
 

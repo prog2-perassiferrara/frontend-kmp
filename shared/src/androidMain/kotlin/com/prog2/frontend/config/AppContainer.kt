@@ -1,7 +1,6 @@
 package com.prog2.frontend.config
 
 import android.content.Context
-import androidx.lifecycle.ProcessLifecycleOwner
 import com.prog2.frontend.network.ApiConfiguration
 import com.prog2.frontend.network.ApiHttpClient
 import com.prog2.frontend.network.AuthenticatedApiClient
@@ -10,7 +9,6 @@ import com.prog2.frontend.catalog.data.KtorCatalogApi
 import com.prog2.frontend.registration.data.KtorRegistrationApi
 import com.prog2.frontend.reservation.data.KtorReservationsApi
 import com.prog2.frontend.session.JwtExpiry
-import com.prog2.frontend.session.SessionLifecycleObserver
 import com.prog2.frontend.session.SessionManager
 import com.prog2.frontend.session.data.AndroidEncryptedSessionStore
 import com.prog2.frontend.session.data.KtorAuthApi
@@ -38,6 +36,5 @@ class AppContainer(context: Context, configuration: ApiConfiguration) {
 
     init {
         scope.launch { sessions.restore() }
-        ProcessLifecycleOwner.get().lifecycle.addObserver(SessionLifecycleObserver(sessions, scope))
     }
 }

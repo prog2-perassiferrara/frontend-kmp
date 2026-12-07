@@ -40,7 +40,6 @@ kotlin {
             implementation(libs.kotlinx.coroutines.core)
         }
         androidMain.dependencies {
-            implementation(libs.androidx.lifecycle.process)
         }
         commonTest.dependencies {
             implementation(kotlin("test"))

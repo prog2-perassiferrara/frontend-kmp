@@ -76,12 +76,12 @@ class App(
         val reservationViewModel = viewModel { ReservationViewModel(reservationsApi) }
         val myReservationsViewModel = viewModel { MyReservationsViewModel(reservationsApi) }
         val mainScreen = remember { MainScreen() }
-        val state by sessionViewModel.state
+        val session by sessionViewModel.session
         var showRegistration by rememberSaveable { mutableStateOf(false) }
 
         // Al cerrar sesión se descartan filtros, disponibilidad y proceso.
-        LaunchedEffect(state.session.status) {
-            when (state.session.status) {
+        LaunchedEffect(session.status) {
+            when (session.status) {
                 SessionStatus.SIGNED_IN -> {
                     showRegistration = false
                 }
@@ -97,7 +97,7 @@ class App(
 
         MaterialTheme {
             Surface(Modifier.fillMaxSize()) {
-                when (state.session.status) {
+                when (session.status) {
                     SessionStatus.RESTORING -> AuthLayout {
                         CircularProgressIndicator()
                         Text("Restaurando sesión…")

@@ -46,7 +46,7 @@ class SessionManagerTest {
         val manager = manager(authApi, store)
         manager.restore()
         assertEquals(SessionStatus.SIGNED_OUT, manager.state.value.status)
-        assertEquals(SessionError.STORAGE_UNAVAILABLE, manager.state.value.error)
+        assertEquals(SessionError.SESSION_REQUIRED, manager.state.value.error)
         assertNull(store.saved)
         assertEquals(0, authApi.requests)
     }
@@ -76,7 +76,7 @@ class SessionManagerTest {
             reopened.restore()
             assertEquals(SessionStatus.SIGNED_IN, reopened.state.value.status)
             clock.seconds = 1_000 + duration
-            reopened.checkValidity()
+            assertFailsWith<SessionException> { reopened.token() }
             assertEquals(SessionStatus.SIGNED_OUT, reopened.state.value.status)
             assertNull(store.saved)
             assertEquals(1, authApi.requests)
@@ -92,13 +92,6 @@ class SessionManagerTest {
             assertNull(store.saved)
             assertEquals(SessionStatus.SIGNED_OUT, manager.state.value.status)
         }
-        val store = MemorySessionStore()
-        val manager = manager(TestAuthApi { _, _, _ -> testToken(expiresAt = 999) }, store)
-        assertEquals(
-            SessionError.INVALID_RESPONSE,
-            assertFailsWith<SessionException> { manager.signIn("user", "secret", false) }.error,
-        )
-        assertNull(store.saved)
     }
 
     @Test
@@ -122,7 +115,7 @@ class SessionManagerTest {
         clock.seconds = 2_000
         runCurrent()
         assertEquals(SessionStatus.SIGNED_IN, manager.state.value.status)
-        manager.checkValidity()
+        assertFailsWith<SessionException> { manager.token() }
         assertEquals(SessionStatus.SIGNED_OUT, manager.state.value.status)
         assertNull(store.saved)
     }
@@ -140,7 +133,7 @@ class SessionManagerTest {
     }
 
     @Test
-    fun cleanupFailureWithdrawsAccessAndBlocksLoginUntilAStoreClearSucceeds() = runTest {
+    fun cleanupFailureStillWithdrawsAccessAndReportsIt() = runTest {
         val authApi = TestAuthApi()
         val store = MemorySessionStore()
         val manager = manager(authApi, store)
@@ -149,74 +142,7 @@ class SessionManagerTest {
         manager.signOut()
         assertEquals(SessionStatus.SIGNED_OUT, manager.state.value.status)
         assertEquals(SessionError.STORAGE_UNAVAILABLE, manager.state.value.error)
-        assertEquals("", store.saved)
-        assertEquals(
-            SessionError.STORAGE_UNAVAILABLE,
-            assertFailsWith<SessionException> { manager.signIn("other", "secret", false) }.error,
-        )
+        assertFailsWith<SessionException> { manager.token() }
         assertEquals(1, authApi.requests)
-        store.failClear = false
-        manager.signIn("other", "secret", false)
-        assertEquals(SessionStatus.SIGNED_IN, manager.state.value.status)
-        assertEquals(testToken(), store.saved)
-        assertEquals(2, authApi.requests)
-    }
-
-    @Test
-    fun failedCleanupCannotRestoreTheClosedSessionInANewProcess() = runTest {
-        val store = MemorySessionStore()
-        val first = manager(store = store)
-        first.signIn("user", "secret", false)
-        store.failClear = true
-        first.signOut()
-        assertEquals(SessionStatus.SIGNED_OUT, first.state.value.status)
-
-        store.failClear = false
-        val reopened = manager(store = store)
-        reopened.restore()
-        assertEquals(SessionStatus.SIGNED_OUT, reopened.state.value.status)
-        assertNull(store.saved)
-    }
-
-    @Test
-    fun lateLoginCannotReplaceANewSession() = runTest {
-        val pending = CompletableDeferred<Unit>()
-        val authApi = TestAuthApi { username, _, _ ->
-            if (username == "old") {
-                pending.await()
-                testToken(expiresAt = 2_000)
-            } else {
-                testToken(expiresAt = 3_000)
-            }
-        }
-        val store = MemorySessionStore()
-        val manager = manager(authApi, store)
-        val old = async {
-            assertFailsWith<SessionException> { manager.signIn("old", "secret", false) }.error
-        }
-        runCurrent()
-        manager.signOut()
-        manager.signIn("new", "secret", false)
-        pending.complete(Unit)
-        assertEquals(SessionError.SESSION_CHANGED, old.await())
-        assertEquals(SessionStatus.SIGNED_IN, manager.state.value.status)
-        assertEquals(testToken(expiresAt = 3_000), store.saved)
-    }
-
-    @Test
-    fun logoutWaitsForAnAcceptedWriteAndThenRemovesIt() = runTest {
-        val gate = CompletableDeferred<Unit>()
-        val store = MemorySessionStore().apply { saveGate = gate }
-        val manager = manager(store = store)
-        val login = async { manager.signIn("user", "secret", false) }
-        runCurrent()
-        val logout = async { manager.signOut() }
-        runCurrent()
-        assertFalse(logout.isCompleted)
-        gate.complete(Unit)
-        login.await()
-        logout.await()
-        assertNull(store.saved)
-        assertEquals(SessionStatus.SIGNED_OUT, manager.state.value.status)
     }
 }

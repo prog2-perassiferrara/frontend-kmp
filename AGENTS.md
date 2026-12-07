@@ -29,8 +29,8 @@
 ## Sesión y APIs
 
 - Conservar el JWT únicamente en `AndroidEncryptedSessionStore` (AES-GCM, clave en Android Keystore, `noBackupFilesDir`). No guardar contraseñas ni usar almacenamiento sin cifrar.
-- `SessionManager` es la única fuente de sesión. El `epoch` distingue aperturas: una respuesta o un 401 tardío no publica datos ni cierra una sesión posterior. El logout es local, espera una escritura aceptada y elimina el token; si la limpieza falla, bloquea un login nuevo hasta reintentarla.
-- Controlar vencimiento al restaurar, volver del segundo plano y antes de una petición protegida. Un 401 de una API protegida cierra la sesión; 403, timeout o error de transporte no. No hay refresh ni temporizador de expulsión.
+- `SessionManager` es la única fuente de sesión: guarda el token, lo entrega para cada pedido y cierra la sesión si venció o hay un 401. El logout es local y elimina el token; al cerrar sesión, los ViewModels se resetean y cancelan sus operaciones en curso.
+- Controlar vencimiento al restaurar y antes de una petición protegida. Un 401 de una API protegida cierra la sesión; 403, timeout o error de transporte no. No hay refresh ni temporizador de expulsión.
 - `JwtExpiry` solo lee `exp`; la firma y los permisos los validan los backends. El JWT, la contraseña y los cuerpos privados nunca aparecen en logs, mensajes ni `toString`.
 - KMP consulta directamente Catálogo para búsquedas y Turnos para cuentas, disponibilidad, procesos y reservas, usando el JWT de usuario. No acceder a bases, Redis, Kafka ni credenciales técnicas de cátedra.
 

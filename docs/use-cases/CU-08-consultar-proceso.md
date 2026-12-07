@@ -44,7 +44,7 @@
 - Al iniciar sesión o reabrir la app se abre Búsqueda. El pendiente propio se muestra en Cuenta y se abre desde allí. Turnos controla el límite de uno al iniciar otra reserva.
 - Consultar procesos anteriores no los sustituye por el pendiente ni mezcla sus resultados.
 - Turnos recupera y reconcilia REST/Kafka. KMP no reproduce su máquina de estados central ni usa el reloj del dispositivo como prueba de cancelación o expiración.
-- Aplicar el control de sesión de CU-02 al abrir/reabrir, volver del segundo plano y antes de consultar o enviar una acción protegida, además del rechazo de autenticación del backend. No interrumpir la pantalla por un temporizador de sesión ni confundir falta de permiso o indisponibilidad con JWT de usuario inválido.
+- Aplicar el control de sesión de CU-02 al abrir/reabrir y antes de consultar o enviar una acción protegida, además del rechazo de autenticación del backend. No interrumpir la pantalla por un temporizador de sesión ni confundir falta de permiso o indisponibilidad con JWT de usuario inválido.
 - Sin consulta offline del progreso ni cola de acciones. Tras terminar el proceso Android se descarta el estado temporal y se consulta Turnos con la sesión conservada o después de login, según [la política acordada](README.md).
 
 ## Fuentes y pendientes

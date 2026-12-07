@@ -74,7 +74,7 @@ class LoginScreen {
             Text("Recordarme", modifier = Modifier.padding(start = 8.dp))
         }
         Text("Recordarme amplía la sesión de 24 horas a 30 días.", style = MaterialTheme.typography.bodyMedium)
-        (state.error ?: state.session.error)?.let { fieldError.Content(it.message) }
+        (state.error ?: viewModel.session.value.error)?.let { fieldError.Content(it.message) }
         Button(onClick = viewModel::signIn, enabled = enabled, modifier = Modifier.fillMaxWidth()) {
             Text(if (state.isSubmitting) "Iniciando sesión…" else "Iniciar sesión")
         }
