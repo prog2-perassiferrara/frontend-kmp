@@ -8,7 +8,6 @@ import com.prog2.frontend.catalog.CatalogException
 import com.prog2.frontend.catalog.data.CatalogApi
 import com.prog2.frontend.catalog.data.ProfessionalQuery
 import com.prog2.frontend.session.SessionException
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
@@ -80,7 +79,6 @@ class SearchViewModel(private val catalogApi: CatalogApi) : ViewModel() {
             it.copy(
                 page = page,
                 isSearching = true,
-                paginationStale = false,
                 error = null,
                 results = emptyList(),
                 hasResult = false,
@@ -107,8 +105,6 @@ class SearchViewModel(private val catalogApi: CatalogApi) : ViewModel() {
                         isSearching = false,
                     )
                 }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
             } catch (failure: CatalogException) {
                 // Un filtro rechazado se corrige y se vuelve a buscar; repetirlo no ayuda.
                 showFailure(failure.error.message)
@@ -124,8 +120,6 @@ class SearchViewModel(private val catalogApi: CatalogApi) : ViewModel() {
             try {
                 val categories = catalogApi.categories()
                 updateState { it.copy(categories = categories, categoriesUnavailable = false) }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
             } catch (_: CatalogException) {
                 updateState { it.copy(categoriesUnavailable = true) }
             } catch (_: SessionException) {
@@ -140,11 +134,9 @@ class SearchViewModel(private val catalogApi: CatalogApi) : ViewModel() {
 
     private fun edit(transform: (SearchUiState) -> SearchUiState) {
         if (state.value.isSearching) return
-        updateState { transform(it).copy(paginationStale = true) }
+        updateState(transform)
     }
 
-    // Las acciones y viewModelScope se ejecutan en Main; la edición se refleja sin
-    // un salto de colección adicional entre el IME y el estado consumido por Compose.
     private fun updateState(transform: (SearchUiState) -> SearchUiState) {
         mutableState.value = transform(mutableState.value)
     }

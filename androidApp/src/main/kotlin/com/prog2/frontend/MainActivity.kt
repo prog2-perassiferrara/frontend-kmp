@@ -4,8 +4,6 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import com.prog2.frontend.ui.registration.RegistrationScreen
-import com.prog2.frontend.ui.session.LoginScreen
 
 /** Punto de entrada Android y composición de los componentes de presentación. */
 class MainActivity : ComponentActivity() {
@@ -21,8 +19,6 @@ class MainActivity : ComponentActivity() {
             container.catalogApi,
             container.availabilityApi,
             container.reservationsApi,
-            LoginScreen(),
-            RegistrationScreen(),
         )
 
         setContent {

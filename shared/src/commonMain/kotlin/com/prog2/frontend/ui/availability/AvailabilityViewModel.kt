@@ -8,7 +8,6 @@ import com.prog2.frontend.availability.AvailabilityException
 import com.prog2.frontend.availability.data.AvailabilityApi
 import com.prog2.frontend.catalog.data.Professional
 import com.prog2.frontend.session.SessionException
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
@@ -22,12 +21,8 @@ class AvailabilityViewModel(private val availabilityApi: AvailabilityApi) : View
 
     private var requestJob: Job? = null
 
-    /**
-     * Fija el profesional elegido y su fecha inicial. No reinicia el estado si el
-     * profesional ya es el mismo, de modo que la rotación conserve fecha y horarios.
-     */
+    /** Fija el profesional elegido y su fecha inicial, con un estado nuevo. */
     fun open(professional: Professional, initialDate: String) {
-        if (mutableState.value.professionalId == professional.id) return
         requestJob?.cancel()
         mutableState.value = AvailabilityUiState(
             professionalId = professional.id,
@@ -61,7 +56,7 @@ class AvailabilityViewModel(private val availabilityApi: AvailabilityApi) : View
         selectDate(current.date)
     }
 
-    /** Descarta la selección y la consulta pendiente al volver o cerrar sesión. */
+    /** Descarta la selección y la consulta pendiente al cerrar sesión. */
     fun reset() {
         requestJob?.cancel()
         mutableState.value = AvailabilityUiState()
@@ -85,8 +80,6 @@ class AvailabilityViewModel(private val availabilityApi: AvailabilityApi) : View
                 updateState {
                     it.copy(times = availability.startTimes, isLoading = false, hasResult = true)
                 }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
             } catch (failure: AvailabilityException) {
                 showFailure(failure.error.message)
             } catch (failure: SessionException) {

@@ -8,7 +8,6 @@ import com.prog2.frontend.reservation.ReservationException
 import com.prog2.frontend.reservation.data.ReservationProcess
 import com.prog2.frontend.reservation.data.ReservationsApi
 import com.prog2.frontend.session.SessionException
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
@@ -137,8 +136,6 @@ class MyReservationsViewModel(
                 unverifiedCancellations = unverified,
                 cancelMessage = current.cancelMessage.takeIf { unverified.isNotEmpty() },
             )
-        } catch (cancelled: CancellationException) {
-            throw cancelled
         } catch (failure: ReservationException) {
             mutableState.value = mutableState.value.copy(
                 loading = false,

@@ -20,14 +20,11 @@ data class SearchUiState(
     val results: List<Professional> = emptyList(),
     val isSearching: Boolean = false,
     val hasResult: Boolean = false,
-    val paginationStale: Boolean = false,
     val catalogOutdated: Boolean = false,
     val error: String? = null,
     val nameError: String? = null,
 ) {
-    // Los totales pertenecen a la última consulta: si se editó un filtro, paginar
-    // los mezclaría con filtros que Catálogo todavía no evaluó.
-    val canGoBack: Boolean get() = hasResult && !paginationStale && page > 0
-    val canGoForward: Boolean get() = hasResult && !paginationStale && page + 1 < totalPages
+    val canGoBack: Boolean get() = hasResult && page > 0
+    val canGoForward: Boolean get() = hasResult && page + 1 < totalPages
     val isEmptyResult: Boolean get() = hasResult && error == null && results.isEmpty()
 }

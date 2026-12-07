@@ -17,7 +17,7 @@
 - Un resultado incierto limpia la contraseña, conserva los demás datos para corregir y permite un intento manual; el aviso indica verificar mediante Login.
 - La contraseña vive solo en el ViewModel mientras se edita; no se persiste ni aparece en `toString`. Se limpia al autenticar, al quedar incierta, al confirmar la cuenta sin sesión y al volver a Login.
 - La navegación mínima es un booleano `rememberSaveable` en `App.Content`: Login ↔ Registro. Al cambiar la sesión a `SIGNED_IN`, el árbol existente muestra el área autenticada. No se agrega Navigation Compose ni BottomBar.
-- El cableado se mantiene en `AppContainer` y `MainActivity`, con dependencias por constructor.
+- Las APIs se cablean en `AppContainer` y llegan por constructor; `App` crea `LoginScreen` y `RegistrationScreen` con `remember`, como `MainScreen` hace con las suyas. El formulario se descarta al volver a Login.
 
 ## Archivos principales
 

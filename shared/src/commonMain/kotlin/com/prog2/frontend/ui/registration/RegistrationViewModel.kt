@@ -119,8 +119,6 @@ class RegistrationViewModel(
         }
     }
 
-    // Las acciones y viewModelScope se ejecutan en Main. La edición se refleja sin
-    // un salto de colección adicional entre el IME y el estado consumido por Compose.
     private fun updateState(transform: (RegistrationUiState) -> RegistrationUiState) {
         mutableState.value = transform(mutableState.value)
     }

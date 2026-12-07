@@ -127,10 +127,7 @@ class MainScreen {
                     composable(AVAILABILITY_ROUTE) { entry ->
                         val reservation = reservationViewModel.state.value
                         val starting = reservation.startRequest != null && reservation.loading
-                        val goBack: () -> Unit = {
-                            availabilityViewModel.reset()
-                            navController.popBackStack()
-                        }
+                        val goBack: () -> Unit = { navController.popBackStack() }
                         BackHandler { if (!starting) goBack() }
                         val openProcess: () -> Unit = {
                             if (navController.currentBackStackEntry == entry) {
