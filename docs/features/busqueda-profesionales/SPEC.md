@@ -42,7 +42,7 @@ Permitir que una persona autenticada encuentre profesionales sobre la copia loca
 - Catálogo valida los filtros y define el orden. La app descarta nombres de más de 100 caracteres y genera fechas en formato ISO desde el selector.
 - El nombre se envía sin espacios exteriores y un nombre vacío omite el filtro.
 - El filtro de estado admite “Todos” (parámetro omitido), habilitados y deshabilitados.
-- La fecha se elige en una fila de cuatro días y puede quitarse. Recorrer las fechas solo cambia los días visibles. Elegirla o quitarla conserva los otros filtros. «Buscar» aplica el cambio; «Anterior» y «Siguiente» usan los filtros tal como estén.
+- La fecha se elige en un calendario, desde hoy en adelante, y puede quitarse. Elegirla o quitarla conserva los otros filtros. «Buscar» aplica el cambio; «Anterior» y «Siguiente» usan los filtros tal como estén.
 - Las categorías deshabilitadas se muestran en resultados y opciones; no se ocultan.
 - Una página posterior al final conserva los totales reales; la app solo navega entre páginas válidas.
 - El aviso de desactualización no convierte la búsqueda en un error ni impide paginar.

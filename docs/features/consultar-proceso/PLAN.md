@@ -73,7 +73,7 @@ No se agregan dependencias ni configuración. Se reutilizan Ktor, kotlinx.serial
 | --- | --- | --- |
 | CA-01 | `KtorReservationsApiTest` | Ruta, bearer y ausencia de POST. |
 | CA-02 | `KtorReservationsApiTest`, `ReservationViewModelTest` | Fases y campos presentados sin completar ausentes. |
-| CA-03 | `ProcessPresentationTest`, `InstantFormatTest` | `expiresAt` convertido de UTC a la zona de atención, con cambio de día cuando corresponde; sin comparación con el reloj local. |
+| CA-03 | `ProcessPresentationTest`, `DatesTest` | `expiresAt` convertido de UTC a la zona de atención, con cambio de día cuando corresponde; sin comparación con el reloj local. |
 | CA-04 | `ReservationViewModelTest`; emulador | Aviso de teléfono sin campo de envío. |
 | CA-05 | `ReservationViewModelTest` | Actualización exitosa y fallo que conserva el proceso. |
 | CA-06 | `MyReservationsViewModelTest`; emulador | Cuenta recibe el pendiente y permite abrirlo. |

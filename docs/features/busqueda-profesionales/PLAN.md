@@ -103,5 +103,5 @@ No se agregan dependencias. Se reutilizan Ktor, kotlinx.serialization, Compose M
 
 ## Riesgos y decisiones pendientes
 
-- **Filtros:** Categoría y Estado se presentan lado a lado. Buscar y Disponibilidad comparten `DateSelector`, que presenta cuatro días desde hoy. Buscar conserva la fecha vacía hasta que se elija un día y utiliza el filtro ISO existente.
+- **Filtros:** Categoría y Estado se presentan lado a lado. Buscar y Disponibilidad comparten `DateSelector`, un botón que abre el calendario de Material 3 desde hoy en adelante. Buscar conserva la fecha vacía hasta que se elija un día y utiliza el filtro ISO existente.
 - **Decisiones pendientes:** ninguna de comportamiento. La selección/navegación pertenece a CU-05.

@@ -13,7 +13,6 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
@@ -55,9 +54,7 @@ class AvailabilityScreen {
             Text(state.categoryName, style = MaterialTheme.typography.bodyMedium)
         }
 
-        key(state.professionalId) {
-            dateSelector.Content(state.date, onDate)
-        }
+        dateSelector.Content(state.date, onDate)
         HorizontalDivider()
         if (state.isLoading) {
             Text("Consultando…")

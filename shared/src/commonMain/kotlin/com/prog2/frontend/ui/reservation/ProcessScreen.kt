@@ -19,6 +19,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import com.prog2.frontend.ui.components.DatePresentation.displayDate
 import com.prog2.frontend.ui.components.DatePresentation.displayTime
 import com.prog2.frontend.ui.reservation.ProcessPresentation.processStatusLabel
 import com.prog2.frontend.ui.reservation.ProcessPresentation.processReason
@@ -44,7 +45,7 @@ class ProcessScreen {
         process.professionalName.takeIf { it.isNotBlank() }?.let {
             Text(it, style = MaterialTheme.typography.titleMedium)
         }
-        Text("${process.date} · ${displayTime(process.startTime)}", style = MaterialTheme.typography.bodyMedium)
+        Text("${displayDate(process.date)} · ${displayTime(process.startTime)}", style = MaterialTheme.typography.bodyMedium)
         HorizontalDivider()
 
         val status = when (state.phone) {

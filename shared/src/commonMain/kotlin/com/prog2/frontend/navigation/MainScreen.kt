@@ -37,7 +37,7 @@ import com.prog2.frontend.ui.reservation.ProcessScreen
 import com.prog2.frontend.ui.reservation.ReservationViewModel
 import com.prog2.frontend.ui.search.SearchScreen
 import com.prog2.frontend.ui.search.SearchViewModel
-import com.prog2.frontend.ui.components.attentionDates
+import com.prog2.frontend.ui.components.Dates
 
 /**
  * Contenedor del área autenticada: único punto que conoce el `NavController`.
@@ -95,7 +95,7 @@ class MainScreen {
                                     reservationViewModel.clearStartRejection()
                                     availabilityViewModel.open(
                                         professional,
-                                        attentionDates.availabilityDays(searchViewModel.state.value.availableOn).first().date,
+                                        searchViewModel.state.value.availableOn.ifEmpty { Dates.today() },
                                     )
                                     availabilityViewModel.consult()
                                     navController.navigate(AVAILABILITY_ROUTE) {
