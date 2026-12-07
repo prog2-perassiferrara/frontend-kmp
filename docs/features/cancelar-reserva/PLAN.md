@@ -18,10 +18,9 @@
 
 1. `ReservationsApi.cancel(processId)` usa POST sin cuerpo y acepta `200/202`. `KtorReservationsApi` mapea `404`, `409`, `403`, `5xx`/transporte y respuestas ilegibles a `NOT_FOUND`, `REJECTED` o `UNCERTAIN`.
 2. `MyReservationsViewModel` conserva una única operación de cancelación (`cancellingId`), evita duplicados y actualiza la fila con la respuesta. Un `RETRY_REQUIRED` habilita reintentar; `CANCELLED` deshabilita la acción.
-3. Ante `UNCERTAIN`, el ViewModel bloquea la cancelación de esa fila y consulta `GET /api/reservation-processes/{processId}`. Si la lectura falla, «Verificar cancelación» vuelve a consultar esa reserva.
-4. Un rechazo conocido conserva la reserva, muestra el mensaje y consulta el proceso afectado para reflejar el estado actual. Si esa lectura falla, se verifica desde su fila.
-5. `MyReservationsScreen` muestra el diálogo de confirmación sin motivo y la acción en curso; el POST solo se dispara desde “Confirmar”.
-6. No se crean reglas de elegibilidad propias: se deriva `state=CONFIRMED` y `cancellation` del contrato.
+3. Ante `UNCERTAIN` o un rechazo conocido, el ViewModel conserva la reserva, muestra el mensaje y vuelve a leer la página actual del listado. Como Turnos acepta repetir la cancelación, no hace falta bloquear la fila: si sigue confirmada, se puede cancelar otra vez.
+4. `MyReservationsScreen` muestra el diálogo de confirmación sin motivo y la acción en curso; el POST solo se dispara desde “Confirmar”.
+5. No se crean reglas de elegibilidad propias: se deriva `state=CONFIRMED` y `cancellation` del contrato.
 
 ## Componentes afectados
 
@@ -44,7 +43,7 @@
 | CA-03 | `KtorReservationsApiTest` y `MyReservationsViewModelTest`: POST sin body y doble confirmación. |
 | CA-04 | `KtorReservationsApiTest`, `MyReservationsViewModelTest`: `200 CANCELLED` y `202 PENDING`. |
 | CA-05 | `KtorReservationsApiTest`, `MyReservationsViewModelTest`: códigos y transporte. |
-| CA-06 | `MyReservationsViewModelTest`: incertidumbre, GET posterior y desbloqueo solo tras lectura exitosa. |
+| CA-06 | `MyReservationsViewModelTest`: rechazo e incertidumbre muestran el aviso y la página releída. |
 | CA-07 | `MyReservationsViewModelTest`: fila y listado actualizados. |
 
 **Comandos:** `./gradlew :shared:testAndroidHostTest`, `./gradlew :androidApp:assembleDebug :androidApp:lintDebug`.

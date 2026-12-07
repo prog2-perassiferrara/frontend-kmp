@@ -188,11 +188,10 @@ class MyReservationsViewModelTest {
     }
 
     @Test
-    fun aRejectedCancellationKeepsTheReservationAndReadsOnlyThatProcess() = runTest(dispatcher) {
+    fun aRejectedCancellationShowsTheNoticeAndReloadsThePage() = runTest(dispatcher) {
         val api = FakeApi()
         val target = confirmed(PROCESS_ID)
         api.onReservations = { page, size -> page(listOf(target), page, size, total = 1) }
-        api.onProcess = { target }
         api.onCancel = {
             throw ReservationException(ReservationFailure.REJECTED, message = "Esta reserva no se puede cancelar.")
         }
@@ -204,21 +203,25 @@ class MyReservationsViewModelTest {
         vm.confirmCancellation()
         runCurrent()
 
-        assertEquals("CONFIRMED", vm.state.value.reservations.single().state)
         assertEquals("Esta reserva no se puede cancelar.", vm.state.value.cancelMessage)
         assertNull(vm.state.value.cancellingId)
-        assertEquals(listOf(0), api.pages)
-        assertEquals(listOf(PROCESS_ID), api.readProcesses)
+        assertEquals("CONFIRMED", vm.state.value.reservations.single().state)
+        assertEquals(listOf(0, 0), api.pages)
+
+        // Una lectura posterior pedida por la persona vuelve obsoleto el aviso.
+        vm.refresh()
+        runCurrent()
+        assertNull(vm.state.value.cancelMessage)
     }
 
     @Test
-    fun aCancellationNoticeSurvivesTheReconcilingReadAndClearsOnTheNextOne() = runTest(dispatcher) {
+    fun anUncertainCancellationShowsTheStateReadAfterIt() = runTest(dispatcher) {
         val api = FakeApi()
         val target = confirmed(PROCESS_ID)
         api.onReservations = { page, size -> page(listOf(target), page, size, total = 1) }
-        api.onProcess = { target }
         api.onCancel = {
-            throw ReservationException(ReservationFailure.REJECTED, message = "Esta reserva no se puede cancelar.")
+            api.onReservations = { page, size -> page(listOf(target.copy(state = "CANCELLED")), page, size, total = 1) }
+            throw ReservationException(ReservationFailure.UNCERTAIN, message = "No pudimos confirmar si la cancelación se completó.")
         }
         val vm = viewModel(api)
         vm.load()
@@ -228,17 +231,31 @@ class MyReservationsViewModelTest {
         vm.confirmCancellation()
         runCurrent()
 
-        // La lectura que reconcilia el rechazo conserva el aviso para explicar el bloqueo.
-        assertEquals("Esta reserva no se puede cancelar.", vm.state.value.cancelMessage)
-        assertTrue(vm.state.value.unverifiedCancellations.isEmpty())
+        val row = vm.state.value.reservations.single()
+        assertEquals("CANCELLED", row.state)
+        assertFalse(vm.state.value.canCancel(row))
+        assertEquals("No pudimos confirmar si la cancelación se completó.", vm.state.value.cancelMessage)
+    }
 
-        vm.refresh()
+    @Test
+    fun aCancellationWhoseReloadLosesTheSessionDoesNotEscape() = runTest(dispatcher) {
+        val api = FakeApi()
+        val target = confirmed(PROCESS_ID)
+        api.onReservations = { page, size -> page(listOf(target), page, size, total = 1) }
+        api.onCancel = {
+            api.onReservations = { _, _ -> throw SessionException(SessionError.SESSION_REQUIRED) }
+            throw ReservationException(ReservationFailure.UNCERTAIN, message = "Sin respuesta")
+        }
+        val vm = viewModel(api)
+        vm.load()
         runCurrent()
 
-        // Una lectura posterior muestra el estado vigente y vuelve obsoleto el aviso.
-        assertNull(vm.state.value.cancelMessage)
-        assertEquals(listOf(0, 0), api.pages)
-        assertEquals(listOf(PROCESS_ID), api.readProcesses)
+        vm.openCancellation(target)
+        vm.confirmCancellation()
+        runCurrent()
+
+        assertNull(vm.state.value.cancellingId)
+        assertEquals("CONFIRMED", vm.state.value.reservations.single().state)
     }
 
     @Test
@@ -259,155 +276,6 @@ class MyReservationsViewModelTest {
         vm.refresh()
         runCurrent()
         assertNull(vm.state.value.cancelMessage)
-    }
-
-    @Test
-    fun anUncertainCancellationBlocksUntilAReadVerifiesTheReservation() = runTest(dispatcher) {
-        val api = FakeApi()
-        val target = confirmed(PROCESS_ID)
-        api.onReservations = { page, size -> page(listOf(target), page, size, total = 1) }
-        api.onProcess = { throw ReservationException(ReservationFailure.UNCERTAIN, message = "No pudimos consultar la reserva.") }
-        api.onCancel = {
-            throw ReservationException(
-                ReservationFailure.UNCERTAIN,
-                message = "No pudimos confirmar si la cancelación se completó.",
-            )
-        }
-        val vm = viewModel(api)
-        vm.load()
-        runCurrent()
-
-        vm.openCancellation(target)
-        vm.confirmCancellation()
-        runCurrent()
-
-        // La lectura posterior falló: la reserva sigue bloqueada y visible.
-        assertEquals(setOf(PROCESS_ID), vm.state.value.unverifiedCancellations)
-        assertFalse(vm.state.value.canCancel(vm.state.value.reservations.single()))
-        assertEquals("CONFIRMED", vm.state.value.reservations.single().state)
-        assertEquals(listOf(0), api.pages)
-        assertEquals(listOf(PROCESS_ID), api.readProcesses)
-
-        api.onProcess = { target }
-        vm.verifyCancellation(PROCESS_ID)
-        runCurrent()
-        assertTrue(vm.state.value.unverifiedCancellations.isEmpty())
-        assertTrue(vm.state.value.canCancel(vm.state.value.reservations.single()))
-    }
-
-    @Test
-    fun anUncertainCancellationThatReadsTheClosureIsNotOfferedAgain() = runTest(dispatcher) {
-        val api = FakeApi()
-        val target = confirmed(PROCESS_ID)
-        api.onReservations = { page, size -> page(listOf(target), page, size, total = 1) }
-        api.onProcess = { target.copy(state = "CANCELLED") }
-        api.onCancel = {
-            throw ReservationException(
-                ReservationFailure.UNCERTAIN,
-                message = "No pudimos confirmar si la cancelación se completó.",
-            )
-        }
-        val vm = viewModel(api)
-        vm.load()
-        runCurrent()
-
-        vm.openCancellation(target)
-        vm.confirmCancellation()
-        runCurrent()
-
-        val row = vm.state.value.reservations.single()
-        assertTrue(vm.state.value.unverifiedCancellations.isEmpty())
-        assertEquals("CANCELLED", row.state)
-        assertFalse(vm.state.value.canCancel(row))
-        assertEquals(listOf(0), api.pages)
-        assertEquals(listOf(PROCESS_ID), api.readProcesses)
-    }
-
-    @Test
-    fun aRejectedCancellationWhoseReadFailsBlocksUntilVerified() = runTest(dispatcher) {
-        val api = FakeApi()
-        val target = confirmed(PROCESS_ID)
-        api.onReservations = { page, size -> page(listOf(target), page, size, total = 1) }
-        api.onProcess = { throw ReservationException(ReservationFailure.UNCERTAIN, message = "No pudimos consultar la reserva.") }
-        api.onCancel = {
-            throw ReservationException(
-                ReservationFailure.REJECTED,
-                message = "Esta reserva no se puede cancelar.",
-            )
-        }
-        val vm = viewModel(api)
-        vm.load()
-        runCurrent()
-
-        vm.openCancellation(target)
-        vm.confirmCancellation()
-        runCurrent()
-
-        // El rechazo llegó, pero la reconciliación falló: la fila anterior no se ofrece de nuevo.
-        assertEquals(setOf(PROCESS_ID), vm.state.value.unverifiedCancellations)
-        assertFalse(vm.state.value.canCancel(vm.state.value.reservations.single()))
-        assertEquals("CONFIRMED", vm.state.value.reservations.single().state)
-        assertEquals("Esta reserva no se puede cancelar.", vm.state.value.cancelMessage)
-        assertEquals(listOf(0), api.pages)
-        assertEquals(listOf(PROCESS_ID), api.readProcesses)
-
-        api.onProcess = { target }
-        vm.verifyCancellation(PROCESS_ID)
-        runCurrent()
-        assertTrue(vm.state.value.unverifiedCancellations.isEmpty())
-        assertTrue(vm.state.value.canCancel(vm.state.value.reservations.single()))
-    }
-
-    @Test
-    fun aRejectedCancellationWhoseReadLosesTheSessionKeepsTheBlockWithoutEscaping() = runTest(dispatcher) {
-        val api = FakeApi()
-        val target = confirmed(PROCESS_ID)
-        api.onReservations = { page, size -> page(listOf(target), page, size, total = 1) }
-        api.onProcess = { throw SessionException(SessionError.SESSION_REQUIRED) }
-        api.onCancel = {
-            throw ReservationException(
-                ReservationFailure.REJECTED,
-                message = "Esta reserva no se puede cancelar.",
-            )
-        }
-        val vm = viewModel(api)
-        vm.load()
-        runCurrent()
-
-        vm.openCancellation(target)
-        vm.confirmCancellation()
-        runCurrent()
-
-        // La sesión se perdió al reconciliar: no escapa una excepción y la fila
-        // anterior sigue bloqueada hasta que App descarte el estado.
-        assertEquals(setOf(PROCESS_ID), vm.state.value.unverifiedCancellations)
-        assertNull(vm.state.value.cancellingId)
-        assertEquals("Esta reserva no se puede cancelar.", vm.state.value.cancelMessage)
-        assertEquals("CONFIRMED", vm.state.value.reservations.single().state)
-        assertFalse(vm.state.value.canCancel(vm.state.value.reservations.single()))
-    }
-
-    @Test
-    fun reloadedCancelledRowClearsVerificationFlag() = runTest(dispatcher) {
-        val api = FakeApi()
-        val target = confirmed(PROCESS_ID)
-        api.onReservations = { page, size -> page(listOf(target), page, size, total = 1) }
-        api.onCancel = { throw ReservationException(ReservationFailure.UNCERTAIN, message = "Sin respuesta") }
-        api.onProcess = { throw ReservationException(ReservationFailure.UNCERTAIN, message = "Sin conexión") }
-        val vm = viewModel(api)
-        vm.load()
-        runCurrent()
-        vm.openCancellation(target)
-        vm.confirmCancellation()
-        runCurrent()
-        assertEquals(setOf(PROCESS_ID), vm.state.value.unverifiedCancellations)
-
-        api.onReservations = { page, size -> page(listOf(target.copy(state = "CANCELLED")), page, size, total = 1) }
-        vm.refresh()
-        runCurrent()
-
-        assertEquals("CANCELLED", vm.state.value.reservations.single().state)
-        assertTrue(vm.state.value.unverifiedCancellations.isEmpty())
     }
 
     @Test

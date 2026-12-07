@@ -182,8 +182,7 @@ class KtorReservationsApi(private val api: AuthenticatedApiClient) : Reservation
         const val PHONE_UNCERTAIN =
             "No pudimos confirmar si recibimos tu teléfono. El envío pudo haberse registrado."
         const val CANCEL_UNCERTAIN =
-            "No pudimos confirmar si la cancelación se completó. " +
-                "Consultá el estado de la reserva antes de reintentarlo."
+            "No pudimos confirmar si la cancelación se completó. La lista muestra el estado actual."
     }
 }
 

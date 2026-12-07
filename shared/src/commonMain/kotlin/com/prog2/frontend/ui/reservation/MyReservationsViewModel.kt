@@ -13,8 +13,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Consulta y cancela reservas propias (CU-09/CU-10). La página y los estados
- * provienen de Turnos; solo se guarda el progreso de la operación en curso y el
- * bloqueo de una reserva cuyo último resultado no pudo verificarse.
+ * provienen de Turnos; solo se guarda el progreso de la operación en curso.
  */
 class MyReservationsViewModel(
     private val reservations: ReservationsApi,
@@ -57,7 +56,10 @@ class MyReservationsViewModel(
         mutableState.value = mutableState.value.copy(cancelTarget = null)
     }
 
-    /** Cancela y consulta solo esa reserva cuando la respuesta no permite actualizarla. */
+    /**
+     * Cancela la reserva. Si falla o no hay una respuesta clara, muestra el aviso y
+     * relee la página: cancelar se puede repetir sin riesgo y la lista trae el estado real.
+     */
     fun confirmCancellation() {
         val current = state.value
         val target = current.cancelTarget ?: return
@@ -67,37 +69,15 @@ class MyReservationsViewModel(
             try {
                 showCancellation(reservations.cancel(target.id))
             } catch (failure: ReservationException) {
-                val after = state.value
-                mutableState.value = after.copy(
-                    unverifiedCancellations = after.unverifiedCancellations + target.id,
-                    cancelMessage = failure.message,
-                )
-                readCancellation(target.id)
+                mutableState.value = state.value.copy(cancellingId = null, cancelMessage = failure.message)
+                read(state.value.page)
             } catch (_: SessionException) {
                 // App descarta el estado privado al cerrar la sesión.
             }
         }
     }
 
-    /** Verifica con GET una cancelación que quedó sin respuesta comprobable. */
-    fun verifyCancellation(id: String) {
-        val current = state.value
-        if (current.loading || current.cancellingId != null || id !in current.unverifiedCancellations) return
-        mutableState.value = current.copy(cancellingId = id)
-        job = viewModelScope.launch { readCancellation(id) }
-    }
-
-    private suspend fun readCancellation(id: String) {
-        try {
-            showCancellation(reservations.process(id), state.value.cancelMessage)
-        } catch (_: ReservationException) {
-            mutableState.value = state.value.copy(cancellingId = null)
-        } catch (_: SessionException) {
-            mutableState.value = state.value.copy(cancellingId = null)
-        }
-    }
-
-    /** Descarta estados y bloqueos al cerrar sesión; la próxima apertura vuelve a consultar. */
+    /** Descarta el estado al cerrar sesión; la próxima apertura vuelve a consultar. */
     fun reset() {
         job?.cancel()
         job = null
@@ -107,24 +87,16 @@ class MyReservationsViewModel(
     private fun fetch(page: Int) {
         val current = mutableState.value
         if (current.loading || current.cancellingId != null) return
+        mutableState.value = current.copy(cancelMessage = null)
         job?.cancel()
-        job = viewModelScope.launch {
-            try {
-                read(page)
-            } catch (_: SessionException) {
-                // Sin sesión vigente, App vuelve al login y descarta este estado.
-            }
-        }
+        job = viewModelScope.launch { read(page) }
     }
 
     private suspend fun read(page: Int) {
         mutableState.value = mutableState.value.copy(loading = true, message = null)
         try {
             val result = reservations.reservations(page, PAGE_SIZE)
-            val current = mutableState.value
-            val cancelledIds = result.content.filter { it.state == "CANCELLED" }.map { it.id }
-            val unverified = current.unverifiedCancellations - cancelledIds.toSet()
-            mutableState.value = current.copy(
+            mutableState.value = mutableState.value.copy(
                 loading = false,
                 loaded = true,
                 message = null,
@@ -133,8 +105,6 @@ class MyReservationsViewModel(
                 page = result.page,
                 totalPages = result.totalPages,
                 totalElements = result.totalElements,
-                unverifiedCancellations = unverified,
-                cancelMessage = current.cancelMessage.takeIf { unverified.isNotEmpty() },
             )
         } catch (failure: ReservationException) {
             mutableState.value = mutableState.value.copy(
@@ -142,17 +112,17 @@ class MyReservationsViewModel(
                 loaded = true,
                 message = failure.message,
             )
+        } catch (_: SessionException) {
+            // Sin sesión vigente, App vuelve al login y descarta este estado.
         }
     }
 
-    private fun showCancellation(updated: ReservationProcess, message: String? = null) {
+    private fun showCancellation(updated: ReservationProcess) {
         val current = mutableState.value
         mutableState.value = current.copy(
             pending = if (current.pending?.id == updated.id) updated else current.pending,
             reservations = current.reservations.map { if (it.id == updated.id) updated else it },
             cancellingId = null,
-            unverifiedCancellations = current.unverifiedCancellations - updated.id,
-            cancelMessage = message.takeIf { updated.state == "CONFIRMED" },
         )
     }
 
