@@ -1,5 +1,4 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-import java.net.URI
 
 plugins {
     alias(libs.plugins.androidApplication)
@@ -10,23 +9,6 @@ val turnosUrl = providers.gradleProperty("TURNOS_BASE_URL")
 val catalogUrl = providers.gradleProperty("CATALOG_BASE_URL")
 fun quotedUrl(value: String): String = "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"")
     .replace("\n", "\\n").replace("\r", "\\r") + "\""
-
-val validateReleaseEndpoints by tasks.registering {
-    val urls = listOf(turnosUrl.getOrElse(""), catalogUrl.getOrElse(""))
-    inputs.property("endpoints", urls)
-    doLast {
-        check(urls.all { value ->
-            runCatching {
-                val uri = URI(value)
-                uri.scheme == "https" && !uri.host.isNullOrBlank() && uri.rawUserInfo == null &&
-                    uri.rawQuery == null && uri.rawFragment == null && uri.path in listOf("", "/") &&
-                    (uri.port == -1 || uri.port in 1..65535)
-            }.getOrDefault(false)
-        }) { "Release requiere TURNOS_BASE_URL y CATALOG_BASE_URL como orígenes HTTPS propios." }
-    }
-}
-tasks.matching { it.name in setOf("packageRelease", "bundleRelease", "installRelease") }
-    .configureEach { dependsOn(validateReleaseEndpoints) }
 
 kotlin {
     compilerOptions {

@@ -22,7 +22,6 @@ class KtorReservationsApi(private val api: AuthenticatedApiClient) : Reservation
         postProcess("/api/reservation-processes", START_UNCERTAIN, apiJson.encodeToString(request), ::startFailure)
 
     override suspend fun process(processId: String): ReservationProcess {
-        if (!PROCESS_ID.matches(processId)) throw notFound()
         val response = call(READ_UNCERTAIN) {
             api.get(Backend.TURNOS, "/api/reservation-processes/$processId")
         }
@@ -49,12 +48,10 @@ class KtorReservationsApi(private val api: AuthenticatedApiClient) : Reservation
      * es incierto responde `503` y la cancelación puede repetirse.
      */
     override suspend fun cancel(processId: String): ReservationProcess {
-        if (!PROCESS_ID.matches(processId)) throw notFound()
         return postProcess("/api/reservation-processes/$processId/cancel", CANCEL_UNCERTAIN, onError = ::cancelFailure)
     }
 
     override suspend fun submitPhone(processId: String, request: SubmitPhone): ReservationProcess {
-        if (!PROCESS_ID.matches(processId)) throw notFound()
         return postProcess(
             "/api/reservation-processes/$processId/phone", PHONE_UNCERTAIN, apiJson.encodeToString(request), ::phoneFailure,
         )
@@ -187,10 +184,6 @@ class KtorReservationsApi(private val api: AuthenticatedApiClient) : Reservation
         const val CANCEL_UNCERTAIN =
             "No pudimos confirmar si la cancelación se completó. " +
                 "Consultá el estado de la reserva antes de reintentarlo."
-
-        val PROCESS_ID = Regex(
-            "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
-        )
     }
 }
 

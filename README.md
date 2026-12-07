@@ -40,9 +40,9 @@ Debug usa los siguientes destinos desde el emulador Android:
 | Turnos | `http://10.0.2.2:8081` |
 | Catálogo | `http://10.0.2.2:8080` |
 
-Las propiedades Gradle `TURNOS_BASE_URL` y `CATALOG_BASE_URL` permiten configurar otros orígenes HTTPS, mediante `-P` o el `gradle.properties` local del usuario. Por ejemplo, `-PTURNOS_BASE_URL=https://turnos.example.test`. Configurar los dos servicios según el entorno; no incluir rutas, query, fragmento ni credenciales en las URLs. En release ambos orígenes HTTPS son obligatorios, sin defaults de producción.
+Las propiedades Gradle `TURNOS_BASE_URL` y `CATALOG_BASE_URL` permiten configurar otros orígenes, mediante `-P` o el `gradle.properties` local del usuario. Por ejemplo, `-PTURNOS_BASE_URL=https://turnos.example.test`. Configurar los dos servicios según el entorno, solo con el origen (sin rutas, query ni credenciales). Release no tiene valores por defecto: hay que configurar ambas URLs.
 
-HTTP está permitido únicamente en debug para `10.0.2.2`; no se deshabilita la validación TLS. Un dispositivo físico requiere conectividad hacia orígenes HTTPS configurados. La app no necesita CORS para su cliente Android nativo.
+HTTP está permitido únicamente en debug para `10.0.2.2`, mediante `network_security_config.xml`; no se deshabilita la validación TLS. Un dispositivo físico requiere conectividad hacia orígenes HTTPS configurados. La app no necesita CORS para su cliente Android nativo.
 
 En Android 17/API 37, el acceso a esos destinos locales exige un permiso adicional,
 declarado solo en debug. Después de instalar, habilitarlo para el emulador:

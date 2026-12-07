@@ -13,7 +13,7 @@ class FrontendApplication : Application() {
         super.onCreate()
         container = AppContainer(
             applicationContext,
-            ApiConfiguration(BuildConfig.TURNOS_BASE_URL, BuildConfig.CATALOG_BASE_URL, BuildConfig.DEBUG),
+            ApiConfiguration(BuildConfig.TURNOS_BASE_URL, BuildConfig.CATALOG_BASE_URL),
         )
     }
 }
