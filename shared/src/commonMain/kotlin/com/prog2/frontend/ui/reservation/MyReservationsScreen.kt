@@ -63,7 +63,7 @@ class MyReservationsScreen {
             Text("No hay reservas en el historial.", style = MaterialTheme.typography.bodyMedium)
         }
         state.reservations.forEach { reservation ->
-            ReservationRow(reservation, state, viewModel::openCancellation, viewModel::verifyCancellation)
+            ReservationRow(reservation, state, viewModel::openCancellation)
             HorizontalDivider()
         }
         pageControls.Content(
@@ -108,7 +108,6 @@ class MyReservationsScreen {
         process: ReservationProcess,
         state: MyReservationsUiState,
         onOpenCancellation: (ReservationProcess) -> Unit,
-        onVerifyCancellation: (String) -> Unit,
     ) {
         Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
             Text(reservationProfessional(process), style = MaterialTheme.typography.titleMedium)
@@ -121,10 +120,6 @@ class MyReservationsScreen {
                     Text("Cancelando…", style = MaterialTheme.typography.bodyMedium)
                     CircularProgressIndicator()
                 }
-                process.id in state.unverifiedCancellations -> TextButton(
-                    onClick = { onVerifyCancellation(process.id) },
-                    enabled = !state.loading && state.cancellingId == null,
-                ) { Text("Verificar cancelación") }
                 state.canCancel(process) -> TextButton(onClick = { onOpenCancellation(process) }) {
                     Text("Cancelar reserva")
                 }

@@ -11,7 +11,7 @@ Completar el recorrido de búsqueda: desde un profesional encontrado, consultar 
 ## Alcance
 
 - **RF-01 · Selección:** tocar un resultado de CU-04 abre la disponibilidad de ese profesional. La pantalla muestra su nombre y categoría y permite volver a la búsqueda.
-- **RF-02 · Fecha:** fila de cuatro días con «Anteriores» y «Más fechas». Al abrir, se consulta la fecha válida del filtro de búsqueda si es de hoy en adelante, o bien hoy en la zona de atención. Tocar un día consulta esa fecha. Navegar por las fechas solo cambia los días visibles.
+- **RF-02 · Fecha:** un botón abre el calendario de Material 3, que solo deja elegir de hoy en adelante. Al abrir, se consulta la fecha del filtro de búsqueda o, si está vacía, hoy en la zona de atención. Aceptar un día consulta esa fecha; cancelar no cambia nada.
 - **RF-03 · Consulta:** `GET /api/appointment-availability` con `professionalId` y `date`, usando el JWT de usuario y el cliente protegido existentes. No crea holds, procesos ni reservas, y no escribe datos.
 - **RF-04 · Resultados:** presentar los horarios devueltos en su orden, sin recalcular ni completar huecos. Se aceptan `HH:mm` y `HH:mm:ss` y se muestran como `HH:mm`.
 - **RF-05 · Estados:** mostrar carga, horarios, ausencia válida de horarios y error. La ausencia no es error; el error no se presenta como lista vacía.
@@ -31,7 +31,7 @@ Completar el recorrido de búsqueda: desde un profesional encontrado, consultar 
 ## Flujo de usuario
 
 1. En los resultados, la persona toca un profesional.
-2. La app muestra el profesional y la fila de días. Consulta la fecha inicial.
+2. La app muestra el profesional y el botón de fecha. Consulta la fecha inicial.
 3. Al tocar otro día se muestra el progreso y se pide disponibilidad de ese día a Turnos.
 4. Con horarios se listan; sin horarios se informa que no hay disponibles para esa fecha.
 5. La persona puede marcar un horario; la app aclara que aún no está reservado.
@@ -52,7 +52,7 @@ Completar el recorrido de búsqueda: desde un profesional encontrado, consultar 
 - **CA-02 · RF-02, RF-03:** la consulta envía `professionalId` y `date` en formato ISO, con el JWT de usuario, sin crear holds ni procesos.
 - **CA-03 · RF-04:** los horarios se muestran en el orden recibido; `HH:mm:ss` y `HH:mm` se presentan como `HH:mm`.
 - **CA-04 · RF-05:** una respuesta con lista vacía se informa como ausencia de horarios, sin error.
-- **CA-05 · RF-05, RF-06:** un fallo de Turnos se informa como error y volver a tocar el día repite la consulta.
+- **CA-05 · RF-05, RF-06:** un fallo de Turnos se informa como error y volver a elegir el día repite la consulta.
 - **CA-06 · RF-06:** `400` y `404` invitan a corregir y no ofrecen reintento ciego; un `401` cierra la sesión con el comportamiento existente.
 - **CA-07 · RF-07:** una respuesta de una fecha o profesional anterior no reemplaza los resultados de la selección actual.
 - **CA-08 · RF-08, RF-09:** volver y rotar conservan filtros, página, resultados, selección, fecha y horario marcado; cerrar sesión los descarta.

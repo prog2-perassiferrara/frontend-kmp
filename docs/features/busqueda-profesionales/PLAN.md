@@ -16,7 +16,7 @@
 | `AuthenticatedApiClient` | `shared/.../network/AuthenticatedApiClient.kt` | Inyecta bearer, conserva cuerpo y cierra la sesión ante 401. |
 | `AppContainer` | `shared/src/androidMain/.../config/AppContainer.kt` | Cableado Android por proceso. |
 | `App`/`MainActivity` | `shared/.../App.kt`, `androidApp/.../MainActivity.kt` | Composición y navegación por estado de sesión. |
-| `SessionManager`/`SessionState` | `shared/.../session` | Fuente de sesión y `epoch`. |
+| `SessionManager`/`SessionState` | `shared/.../session` | Fuente de sesión. |
 
 **Convenciones:** MVVM ligero con `State<mutableStateOf>`, pantallas como clases con `Content(...)`, dependencias por constructor, Compose Material 1 y Ktor con `AuthenticatedApiClient`. `AuthenticatedScreen` (área provisoria) se retiró.
 
@@ -103,5 +103,5 @@ No se agregan dependencias. Se reutilizan Ktor, kotlinx.serialization, Compose M
 
 ## Riesgos y decisiones pendientes
 
-- **Filtros:** Categoría y Estado se presentan lado a lado. Buscar y Disponibilidad comparten `DateSelector`, que presenta cuatro días desde hoy. Buscar conserva la fecha vacía hasta que se elija un día y utiliza el filtro ISO existente.
+- **Filtros:** Categoría y Estado se presentan lado a lado. Buscar y Disponibilidad comparten `DateSelector`, un botón que abre el calendario de Material 3 desde hoy en adelante. Buscar conserva la fecha vacía hasta que se elija un día y utiliza el filtro ISO existente.
 - **Decisiones pendientes:** ninguna de comportamiento. La selección/navegación pertenece a CU-05.

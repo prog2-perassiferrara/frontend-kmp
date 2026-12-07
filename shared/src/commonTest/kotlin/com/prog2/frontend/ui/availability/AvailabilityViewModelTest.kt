@@ -172,22 +172,6 @@ class AvailabilityViewModelTest {
     }
 
     @Test
-    fun openKeepsTheConsultedStateForTheSameProfessional() = runTest(dispatcher) {
-        val api = FakeApi()
-        val vm = viewModel(api)
-        vm.open(ana, "2026-11-09")
-        vm.consult()
-        runCurrent()
-
-        // La rotación vuelve a componer la pantalla con el mismo profesional.
-        vm.open(ana, "")
-
-        assertEquals("2026-11-09", vm.state.value.date)
-        assertEquals(listOf("12:00:00"), vm.state.value.times)
-        assertTrue(vm.state.value.hasResult)
-    }
-
-    @Test
     fun selectingAnOfferedTimeMarksItAndDiscardingTheDateClearsIt() = runTest(dispatcher) {
         val api = FakeApi()
         api.answer = { id, date -> availabilityOf(id, date, listOf("12:00:00", "12:30:00")) }
@@ -201,10 +185,6 @@ class AvailabilityViewModelTest {
 
         // Un horario que Turnos no ofreció no reemplaza la marca vigente.
         vm.selectTime("13:00:00")
-        assertEquals("12:30:00", vm.state.value.selectedTime)
-
-        // La rotación recompone con el mismo profesional y conserva la marca.
-        vm.open(ana, "")
         assertEquals("12:30:00", vm.state.value.selectedTime)
 
         vm.selectDate("2026-11-10")

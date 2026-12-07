@@ -91,39 +91,6 @@ class AuthenticatedApiClientTest {
     }
 
     @Test
-    fun oldResponsesCannotPublishDataOrCloseANewSession() = runTest {
-        for (status in listOf(200, 401)) {
-            val started = CompletableDeferred<Unit>()
-            val answer = CompletableDeferred<Unit>()
-            val authApi = TestAuthApi { username, _, _ ->
-                testToken(if (username == "a") 2_000 else 3_000)
-            }
-            val store = MemorySessionStore()
-            val manager = manager(authApi, store)
-            manager.signIn("a", "secret", false)
-            val client = ApiHttpClient().create(MockEngine {
-                started.complete(Unit)
-                answer.await()
-                respond("old private data", HttpStatusCode.fromValue(status))
-            })
-            try {
-                val result = async {
-                    assertFailsWith<SessionException> {
-                        AuthenticatedApiClient(client, configuration, manager).get(Backend.TURNOS, "/api/protected")
-                    }.error
-                }
-                started.await()
-                manager.signOut()
-                manager.signIn("b", "secret", false)
-                answer.complete(Unit)
-                assertEquals(SessionError.SESSION_CHANGED, result.await())
-                assertEquals(SessionStatus.SIGNED_IN, manager.state.value.status)
-                assertEquals(testToken(3_000), store.saved)
-            } finally { client.close() }
-        }
-    }
-
-    @Test
     fun successfulInFlightResponseIsNotRejectedOnlyBecauseTimePassed() = runTest {
         val clock = TestClock()
         val manager = manager(clock = clock)

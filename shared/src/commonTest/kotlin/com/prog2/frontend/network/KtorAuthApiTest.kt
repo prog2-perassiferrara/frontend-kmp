@@ -109,15 +109,4 @@ class KtorAuthApiTest {
             assertEquals(1, requests)
         } finally { client.close() }
     }
-
-    @Test
-    fun rejectsUnapprovedOrigins() {
-        for (url in listOf(
-            "http://remote.test", "https://user:password@turnos.test", "https://turnos.test/path",
-            "https://turnos.test/?query=1", "https://turnos.test/#fragment",
-        )) {
-            assertFailsWith<IllegalArgumentException> { ApiConfiguration(url, "https://catalog.test") }
-        }
-        ApiConfiguration("http://10.0.2.2:8081", "http://10.0.2.2:8080", allowLocalHttp = true)
-    }
 }

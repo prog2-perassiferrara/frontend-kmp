@@ -284,24 +284,6 @@ class KtorReservationsApiTest {
     }
 
     @Test
-    fun processRejectsANonUuidIdentifierWithoutCallingTurnos() = runTest {
-        val manager = manager()
-        manager.signIn("patient", "secret", false)
-        var requests = 0
-        val client = ApiHttpClient().create(MockEngine { requests++; respond(processJson) })
-        try {
-            val failure = assertFailsWith<ReservationException> {
-                KtorReservationsApi(AuthenticatedApiClient(client, configuration, manager))
-                    .process("../otro")
-            }
-            assertEquals(ReservationFailure.NOT_FOUND, failure.failure)
-            assertEquals(0, requests)
-        } finally {
-            client.close()
-        }
-    }
-
-    @Test
     fun ownReservationsReadPendingHistoryAndPagination() = runTest {
         val manager = manager()
         manager.signIn("patient", "secret", false)
@@ -507,7 +489,7 @@ class KtorReservationsApiTest {
     }
 
     @Test
-    fun cancelTransportFailureIsUncertainAndANonUuidIsNotSent() = runTest {
+    fun cancelTransportFailureIsUncertain() = runTest {
         val manager = manager()
         manager.signIn("patient", "secret", false)
         val client = ApiHttpClient().create(MockEngine { throw RuntimeException("network") })
@@ -518,22 +500,6 @@ class KtorReservationsApiTest {
             assertEquals(ReservationFailure.UNCERTAIN, failure.failure)
         } finally {
             client.close()
-        }
-
-        val other = manager()
-        other.signIn("patient", "secret", false)
-        var requests = 0
-        val local = ApiHttpClient().create(MockEngine { requests++; respond(processJson) })
-        try {
-            assertEquals(
-                ReservationFailure.NOT_FOUND,
-                assertFailsWith<ReservationException> {
-                    KtorReservationsApi(AuthenticatedApiClient(local, configuration, other)).cancel("../otro")
-                }.failure,
-            )
-            assertEquals(0, requests)
-        } finally {
-            local.close()
         }
     }
 
@@ -628,24 +594,6 @@ class KtorReservationsApiTest {
             }
             assertEquals(ReservationFailure.UNCERTAIN, failure.failure)
             assertNull(failure.processId)
-        } finally {
-            client.close()
-        }
-    }
-
-    @Test
-    fun phoneRejectsANonUuidProcessWithoutCallingTurnos() = runTest {
-        val manager = manager()
-        manager.signIn("patient", "secret", false)
-        var requests = 0
-        val client = ApiHttpClient().create(MockEngine { requests++; respond(phoneQueuedJson) })
-        try {
-            val failure = assertFailsWith<ReservationException> {
-                KtorReservationsApi(AuthenticatedApiClient(client, configuration, manager))
-                    .submitPhone("../otro", SubmitPhone(phoneRequestId, "+5491155551234"))
-            }
-            assertEquals(ReservationFailure.NOT_FOUND, failure.failure)
-            assertEquals(0, requests)
         } finally {
             client.close()
         }

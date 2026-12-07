@@ -16,7 +16,7 @@ import com.prog2.frontend.network.ApiJson.withApiFallback
 
 /**
  * Frontera de las operaciones protegidas propias: inyecta el bearer, conserva el
- * cuerpo y descarta respuestas de una apertura de sesión anterior.
+ * cuerpo y cierra la sesión ante un 401.
  */
 class AuthenticatedApiClient(
     private val client: HttpClient,
@@ -26,7 +26,7 @@ class AuthenticatedApiClient(
     /**
      * Consulta una ruta de API propia.
      *
-     * @throws SessionException ante sesión vencida, reemplazada o fallo de comunicación.
+     * @throws SessionException ante sesión vencida o fallo de comunicación.
      */
     suspend fun get(backend: Backend, path: String, query: Map<String, String> = emptyMap()): ApiResponse =
         request(backend, path, HttpMethod.Get, query = query)
@@ -37,7 +37,7 @@ class AuthenticatedApiClient(
      * demuestra que el servidor no haya recibido la solicitud: el consumidor debe
      * tratarlo como resultado incierto cuando la operación tiene efectos.
      *
-     * @throws SessionException ante sesión vencida, reemplazada o fallo de comunicación.
+     * @throws SessionException ante sesión vencida o fallo de comunicación.
      */
     suspend fun post(backend: Backend, path: String, body: String? = null): ApiResponse =
         request(backend, path, HttpMethod.Post, body = body)
@@ -50,12 +50,12 @@ class AuthenticatedApiClient(
         body: String? = null,
     ): ApiResponse {
         require(path.startsWith("/api/")) { "Se requiere una ruta relativa de API." }
-        val snapshot = sessions.snapshot()
+        val token = sessions.token()
         val url = configuration.baseUrl(backend).toString().trimEnd('/') + path
         val response = try {
             val reply = client.request(url) {
                 method = httpMethod
-                bearerAuth(snapshot.token)
+                bearerAuth(token)
                 url { query.forEach { (key, value) -> parameters.append(key, value) } }
                 if (body != null) {
                     contentType(ContentType.Application.Json)
@@ -66,14 +66,12 @@ class AuthenticatedApiClient(
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
-            sessions.requireCurrent(snapshot)
             throw SessionException(SessionError.UNAVAILABLE)
         }
         if (response.status == 401) {
-            sessions.reject(snapshot)
+            sessions.expire()
             throw SessionException(SessionError.SESSION_REQUIRED)
         }
-        sessions.requireCurrent(snapshot)
         return response
     }
 }

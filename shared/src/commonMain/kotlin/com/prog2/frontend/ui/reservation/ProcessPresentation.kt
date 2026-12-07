@@ -1,9 +1,8 @@
 package com.prog2.frontend.ui.reservation
 
 import com.prog2.frontend.reservation.data.ReservationProcess
-import com.prog2.frontend.ui.components.ATTENTION_TIME_ZONE
 import com.prog2.frontend.ui.components.DatePresentation.displayDate
-import com.prog2.frontend.ui.components.attentionDates
+import com.prog2.frontend.ui.components.Dates
 
 /** Textos del seguimiento de una reserva. */
 internal object ProcessPresentation {
@@ -36,7 +35,7 @@ internal object ProcessPresentation {
      * aplicación muestra las fechas de los turnos, sin usar el reloj del dispositivo.
      */
     fun displayExpiration(value: String): String =
-        attentionDates.formatInstantInZone(value, ATTENTION_TIME_ZONE) ?: displayDate(value.substringBefore('T'))
+        Dates.formatInstant(value) ?: displayDate(value.substringBefore('T'))
 
     /**
      * Vencimiento presentable solo mientras la solicitud sigue abierta. Un proceso

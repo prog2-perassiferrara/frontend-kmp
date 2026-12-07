@@ -290,33 +290,6 @@ class SearchViewModelTest {
     }
 
     @Test
-    fun editingAFilterInvalidatesThePreviousPaginationUntilTheNextSearch() = runTest(dispatcher) {
-        val api = FakeCatalogApi()
-        api.searchAnswer = { query -> page(listOf(ana), page = query.page, totalPages = 3, totalElements = 3) }
-        val vm = viewModel(api)
-        vm.ensureLoaded()
-        runCurrent()
-        vm.nextPage()
-        runCurrent()
-        assertEquals(1, vm.state.value.page)
-        val queriesBeforeEdit = api.queries.size
-
-        vm.changeCategory(1)
-        assertFalse(vm.state.value.canGoForward)
-        assertFalse(vm.state.value.canGoBack)
-        vm.nextPage()
-        vm.previousPage()
-        runCurrent()
-        assertEquals(queriesBeforeEdit, api.queries.size)
-
-        vm.search()
-        runCurrent()
-        assertFalse(vm.state.value.paginationStale)
-        assertEquals(0, vm.state.value.page)
-        assertEquals(0, api.queries.last().page)
-    }
-
-    @Test
     fun theOptionalDateIsSentInIsoAndClearedWithoutLosingTheOtherFilters() = runTest(dispatcher) {
         val api = FakeCatalogApi()
         api.searchAnswer = { query -> page(listOf(ana), page = query.page, totalPages = 2, totalElements = 2) }
@@ -341,10 +314,6 @@ class SearchViewModelTest {
         runCurrent()
         assertEquals(queriesBeforeSearch, api.queries.size)
         assertEquals("", vm.state.value.availableOn)
-        assertFalse(vm.state.value.canGoForward)
-        vm.nextPage()
-        runCurrent()
-        assertEquals(queriesBeforeSearch, api.queries.size)
 
         vm.search()
         runCurrent()

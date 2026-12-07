@@ -54,8 +54,6 @@ import com.prog2.frontend.ui.session.SessionViewModel
  * @param catalogApi Búsqueda protegida de Catálogo usada por el ViewModel de búsqueda.
  * @param availabilityApi Consulta protegida de disponibilidad usada por su ViewModel.
  * @param reservationsApi Contratos protegidos de inicio y consulta de reservas.
- * @param loginScreen Presentación del inicio de sesión.
- * @param registrationScreen Presentación del alta de usuario.
  */
 class App(
     private val sessions: SessionManager,
@@ -63,8 +61,6 @@ class App(
     private val catalogApi: CatalogApi,
     private val availabilityApi: AvailabilityApi,
     private val reservationsApi: ReservationsApi,
-    private val loginScreen: LoginScreen,
-    private val registrationScreen: RegistrationScreen,
 ) {
     /** Obtiene los ViewModels del owner Android, conservándolos durante la rotación. */
     @Composable
@@ -75,13 +71,15 @@ class App(
         val availabilityViewModel = viewModel { AvailabilityViewModel(availabilityApi) }
         val reservationViewModel = viewModel { ReservationViewModel(reservationsApi) }
         val myReservationsViewModel = viewModel { MyReservationsViewModel(reservationsApi) }
+        val loginScreen = remember { LoginScreen() }
+        val registrationScreen = remember { RegistrationScreen() }
         val mainScreen = remember { MainScreen() }
-        val state by sessionViewModel.state
+        val session by sessionViewModel.session
         var showRegistration by rememberSaveable { mutableStateOf(false) }
 
         // Al cerrar sesión se descartan filtros, disponibilidad y proceso.
-        LaunchedEffect(state.session.status) {
-            when (state.session.status) {
+        LaunchedEffect(session.status) {
+            when (session.status) {
                 SessionStatus.SIGNED_IN -> {
                     showRegistration = false
                 }
@@ -97,7 +95,7 @@ class App(
 
         MaterialTheme {
             Surface(Modifier.fillMaxSize()) {
-                when (state.session.status) {
+                when (session.status) {
                     SessionStatus.RESTORING -> AuthLayout {
                         CircularProgressIndicator()
                         Text("Restaurando sesión…")
@@ -121,10 +119,7 @@ class App(
                         } else {
                             loginScreen.Content(
                                 viewModel = sessionViewModel,
-                                onRegister = {
-                                    registrationViewModel.reset()
-                                    showRegistration = true
-                                },
+                                onRegister = { showRegistration = true },
                             )
                         }
                     }

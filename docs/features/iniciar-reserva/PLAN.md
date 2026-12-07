@@ -13,7 +13,7 @@
 | `StartReservationUseCaseImpl` | `.../application/usecases` | `requestId` idempotente, un pendiente por usuario, replay sin repetir efectos, cierre incierto con `processId`. |
 | `ReservationProblemHandler` | `.../infrastructure/web` | `code`, `processId` y `recheckAt`; `400/409/503/500` sin cuerpos internos. |
 | `ReservationProcessResponse` | `.../web/dto` | `processId`, selección, `state`, `expiresAt`, `reasonCode`, `requiredField`, `canSubmitPhone`. |
-| `AuthenticatedApiClient` | `shared/.../network` | Bearer de usuario, descarte de respuestas tardías y cierre ante `401`. Se agrega `post`. |
+| `AuthenticatedApiClient` | `shared/.../network` | Bearer de usuario y cierre ante `401`. Se agrega `post`. |
 | `AvailabilityUiState` | `shared/.../ui/availability` | Profesional, fecha y horario marcado que alimentan el inicio. |
 
 **Contrato de inicio:** cuerpo `{requestId, professionalId, date, startTime}`; el `requestId` es el UUID local y coincide con el `processId`. `ACTIVE_RESERVATION_PROCESS`, `SLOT_NOT_AVAILABLE`, `HOLD_EXPIRED`, `CONFIRMATION_REJECTED`, `HOLD_CREATION_UNCERTAIN` y `CONFIRMATION_UNCERTAIN` pueden incluir `processId`. Un `503` no afirma rollback.

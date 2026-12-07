@@ -12,7 +12,6 @@ import com.prog2.frontend.reservation.data.ReservationsApi
 import com.prog2.frontend.reservation.data.StartReservation
 import com.prog2.frontend.reservation.data.SubmitPhone
 import com.prog2.frontend.session.SessionException
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.uuid.Uuid
@@ -83,8 +82,6 @@ class ReservationViewModel(
                 show(reservations.submitPhone(process.id, SubmitPhone(requestId, phoneNumber)))
                 // El teléfono ya viajó; no se conserva el texto enviado.
                 mutableState.value = mutableState.value.copy(phoneNumber = "")
-            } catch (cancelled: CancellationException) {
-                throw cancelled
             } catch (failure: ReservationException) {
                 mutableState.value = mutableState.value.copy(
                     loading = false,

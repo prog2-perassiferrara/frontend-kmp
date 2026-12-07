@@ -14,8 +14,8 @@ Solicitar la cancelación de una reserva propia confirmada, mostrando el resulta
 - **RF-02 · Confirmación:** antes del POST se muestra un diálogo con profesional, fecha y hora, sin motivo ni campos adicionales. “Volver” no envía nada.
 - **RF-03 · Operación:** `POST /api/reservation-processes/{processId}/cancel` sin cuerpo y con el bearer existente. Mientras está en curso se impide otra solicitud.
 - **RF-04 · Resultado:** `200` actualiza la fila con el estado informado. Solo `state=CANCELLED` se presenta como cancelada.
-- **RF-05 · Errores:** `404`, `409 CANCELLATION_NOT_ALLOWED`, `403` y demás rechazos conocidos se informan sin declarar cancelación. `503`, `5xx` o fallo de transporte se presentan como resultado no verificado.
-- **RF-06 · Respuesta perdida:** ante un resultado incierto se conserva la reserva, se consulta el proceso afectado y se bloquea otra cancelación de esa reserva hasta que una lectura exitosa permita conocer su estado. Si sigue confirmada, se puede cancelar otra vez.
+- **RF-05 · Errores:** `404`, `409 CANCELLATION_NOT_ALLOWED`, `403` y demás rechazos conocidos se informan sin declarar cancelación. `503`, `5xx` o fallo de transporte se presentan como resultado no confirmado.
+- **RF-06 · Respuesta perdida:** ante un resultado incierto o un rechazo se conserva la reserva, se muestra el aviso y se vuelve a leer la página del listado. Si la reserva sigue confirmada, se puede cancelar otra vez: Turnos acepta repetir la cancelación.
 - **RF-07 · Actualización:** después de la operación se actualiza la fila y se puede refrescar el listado; no se reimplementan las reglas de cancelación de Turnos.
 
 ## Fuera de alcance
@@ -30,14 +30,14 @@ Solicitar la cancelación de una reserva propia confirmada, mostrando el resulta
 2. La app pide confirmación con los datos de la reserva.
 3. Al confirmar, envía una sola solicitud y muestra la operación en curso.
 4. Turnos responde la reserva actualizada, un rechazo o un resultado incierto.
-5. La app muestra el estado informado: cancelada, rechazo o resultado sin verificar.
-6. Ante incertidumbre, actualiza el listado y exige una lectura exitosa antes de habilitar otro intento.
+5. La app muestra el estado informado: cancelada, rechazo o resultado no confirmado.
+6. Ante un rechazo o incertidumbre, vuelve a leer la página y muestra el estado actual de la reserva.
 
 ## Reglas y casos alternativos
 
 - La elegibilidad surge del estado recibido; la app no deduce ni fuerza transiciones.
 - Un `503` no es una cancelación confirmada ni un rechazo: la reserva puede seguir `CONFIRMED` y la operación puede repetirse.
-- Un rechazo o un `404` se contrastan con el listado para mostrar el estado actual.
+- Un rechazo o un `404` se contrastan con el listado releído para mostrar el estado actual.
 - La reserva no se elimina de la lista por una intención local.
 
 ## Criterios de aceptación
@@ -47,7 +47,7 @@ Solicitar la cancelación de una reserva propia confirmada, mostrando el resulta
 - **CA-03 · RF-03:** dos confirmaciones simultáneas producen una sola llamada, sin cuerpo.
 - **CA-04 · RF-04:** `200 CANCELLED` actualiza la fila; un `503` no la declara cancelada.
 - **CA-05 · RF-05:** `404`, `409`, `403`, `503` y transporte se informan correctamente.
-- **CA-06 · RF-06:** un resultado incierto consulta el proceso afectado y bloquea otro intento hasta una lectura exitosa.
+- **CA-06 · RF-06:** un resultado incierto o un rechazo muestran el aviso y la fila con el estado leído después.
 - **CA-07 · RF-07:** la fila y el listado reflejan el estado posterior sin reimplementar reglas.
 
 ## Verificación

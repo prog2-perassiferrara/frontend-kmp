@@ -18,7 +18,6 @@ data class MyReservationsUiState(
     val cancelTarget: ReservationProcess? = null,
     val cancellingId: String? = null,
     val cancelMessage: String? = null,
-    val unverifiedCancellations: Set<String> = emptySet(),
 ) {
     val canGoBack: Boolean get() = page > 0 && !loading && cancellingId == null
 
@@ -28,12 +27,10 @@ data class MyReservationsUiState(
     val noHistory: Boolean get() = loaded && message == null && reservations.isEmpty()
 
     /**
-     * Solo se ofrece para una reserva confirmada. Una operación en curso o un
-     * resultado sin verificar bloquean otro envío.
+     * Solo se ofrece para una reserva confirmada y sin otra operación en curso.
      */
     fun canCancel(process: ReservationProcess): Boolean =
         !loading &&
             cancellingId == null &&
-            process.id !in unverifiedCancellations &&
             process.canRequestCancellation
 }

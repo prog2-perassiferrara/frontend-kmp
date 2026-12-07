@@ -111,7 +111,7 @@ class SessionViewModelTest {
         assertEquals(true, authApi.rememberMe)
         answer.complete(testToken())
         runCurrent()
-        assertEquals(SessionStatus.SIGNED_IN, vm.state.value.session.status)
+        assertEquals(SessionStatus.SIGNED_IN, vm.session.value.status)
         assertEquals("", vm.state.value.password)
         assertFalse(vm.state.value.isSubmitting)
     }
@@ -127,7 +127,7 @@ class SessionViewModelTest {
         vm.changeRememberMe(true)
         vm.signOut()
         runCurrent()
-        assertEquals(SessionStatus.SIGNED_OUT, vm.state.value.session.status)
+        assertEquals(SessionStatus.SIGNED_OUT, vm.session.value.status)
         assertEquals("", vm.state.value.username)
         assertEquals("", vm.state.value.password)
         assertFalse(vm.state.value.rememberMe)

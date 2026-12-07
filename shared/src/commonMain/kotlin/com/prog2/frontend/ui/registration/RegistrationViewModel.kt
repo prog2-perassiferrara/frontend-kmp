@@ -8,9 +8,8 @@ import com.prog2.frontend.registration.RegistrationError
 import com.prog2.frontend.registration.RegistrationException
 import com.prog2.frontend.registration.data.NewAccount
 import com.prog2.frontend.registration.data.RegistrationApi
+import com.prog2.frontend.session.SessionException
 import com.prog2.frontend.session.SessionManager
-import com.prog2.frontend.session.SessionStatus
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /**
@@ -90,15 +89,9 @@ class RegistrationViewModel(
         try {
             sessions.signIn(login, password, rememberMe = false)
             updateState { RegistrationUiState() }
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (_: Exception) {
-            if (sessions.state.value.status == SessionStatus.SIGNED_IN) {
-                updateState { RegistrationUiState() }
-            } else {
-                // La cuenta ya existe: no se repite el alta aunque el login falle.
-                updateState { it.copy(password = "", accountCreated = true, formError = null) }
-            }
+        } catch (_: SessionException) {
+            // La cuenta ya existe: no se repite el alta aunque el login falle.
+            updateState { it.copy(password = "", accountCreated = true, formError = null) }
         }
     }
 
@@ -126,8 +119,6 @@ class RegistrationViewModel(
         }
     }
 
-    // Las acciones y viewModelScope se ejecutan en Main. La edición se refleja sin
-    // un salto de colección adicional entre el IME y el estado consumido por Compose.
     private fun updateState(transform: (RegistrationUiState) -> RegistrationUiState) {
         mutableState.value = transform(mutableState.value)
     }

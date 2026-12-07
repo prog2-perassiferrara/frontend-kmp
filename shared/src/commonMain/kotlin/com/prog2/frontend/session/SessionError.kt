@@ -8,7 +8,6 @@ enum class SessionError(val message: String) {
     INVALID_RESPONSE("El servicio no devolvió una sesión utilizable. Volvé a intentar."),
     STORAGE_UNAVAILABLE("No se pudo acceder al almacenamiento seguro de la sesión."),
     SESSION_REQUIRED("La sesión venció o dejó de ser válida. Iniciá sesión nuevamente."),
-    SESSION_CHANGED("La operación pertenece a una sesión anterior."),
 }
 
 /** Propaga un fallo conocido sin conservar una excepción que pueda contener secretos. */
